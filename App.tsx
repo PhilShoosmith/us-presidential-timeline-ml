@@ -88,7 +88,7 @@ const App: React.FC = () => {
   const [isInstructionsOpen, setIsInstructionsOpen] = useState<boolean>(false);
   const [showConfetti, setShowConfetti] = useState<boolean>(false);
 
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   const presidents = useMemo(() =>
     gamePresidentIds
@@ -406,12 +406,14 @@ const App: React.FC = () => {
                       setIsRagLoading(true);
                       setRagContent({ title: p.name, text: '', imageUrl: p.imageUrl, presidentId: p.id });
                       try {
+                        const targetLangName = language === 'fr' ? 'French' : language === 'es' ? 'Spanish' : language === 'ja' ? 'Japanese' : language === 'zh' ? 'Chinese' : language === 'ar' ? 'Arabic' : language === 'hi' ? 'Hindi' : 'English';
+                        const langPrompt = language !== 'en' ? ` Write the entire response in ${targetLangName}.` : '';
                         const res = await fetch('/api/generate', {
                           method: 'POST',
                           headers: { 'Content-Type': 'application/json' },
                           body: JSON.stringify({
                             model: "gemini-3.1-flash-lite",
-                            contents: `Tell me a brief history about US President ${p.name}. Focus on key events and legacy.`,
+                            contents: `Tell me a brief history about US President ${p.name}. Focus on key events and legacy.${langPrompt}`,
                             config: { tools: [{googleSearch: {}}] }
                           })
                         });

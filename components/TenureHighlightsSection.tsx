@@ -1,6 +1,7 @@
 import React from 'react';
-import { Crown, Landmark, Flag, Sparkles, Calendar, Globe, Award } from 'lucide-react';
+import { Crown, Landmark, Flag, Sparkles, Globe, Award } from 'lucide-react';
 import { PresidentTenureHighlight, ContemporaryLeader } from '../data/presidentsTenureHighlights';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface TenureHighlightsSectionProps {
   highlight: PresidentTenureHighlight;
@@ -52,6 +53,8 @@ const LeaderPill: React.FC<{ leader: ContemporaryLeader; theme: 'monarch' | 'pm'
 };
 
 export const TenureHighlightsSection: React.FC<TenureHighlightsSectionProps> = ({ highlight }) => {
+  const { t } = useLanguage();
+
   return (
     <section className="mt-8 pt-6 border-t border-slate-700/70">
       {/* Section Header */}
@@ -63,14 +66,14 @@ export const TenureHighlightsSection: React.FC<TenureHighlightsSectionProps> = (
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-lg sm:text-xl font-extrabold text-white tracking-tight">
-                Tenure Highlights
+                {t('tenure.title')}
               </h3>
               <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 font-semibold">
                 {highlight.termYears}
               </span>
             </div>
             <p className="text-xs text-slate-400">
-              Key accomplishments during presidential tenure & contemporary world leaders in power
+              {t('tenure.subtitle')}
             </p>
           </div>
         </div>
@@ -80,7 +83,7 @@ export const TenureHighlightsSection: React.FC<TenureHighlightsSectionProps> = (
       <div className="mb-6 bg-slate-800/60 rounded-xl p-4 sm:p-5 border border-slate-700/80 shadow-md">
         <div className="flex items-center gap-2 text-xs font-bold text-amber-300 uppercase tracking-wider mb-3">
           <Sparkles className="w-4 h-4 text-amber-400" />
-          <span>Key Highlights During Period in Office</span>
+          <span>{t('tenure.keyHighlightsTitle')}</span>
         </div>
         <ul className="space-y-2.5">
           {highlight.keyEvents.map((event, idx) => (
@@ -96,7 +99,7 @@ export const TenureHighlightsSection: React.FC<TenureHighlightsSectionProps> = (
       <div>
         <div className="flex items-center gap-2 text-xs font-bold text-slate-300 uppercase tracking-wider mb-3.5">
           <Globe className="w-4 h-4 text-blue-400" />
-          <span>Contemporary World Leaders in Power During This Tenure</span>
+          <span>{t('tenure.contemporaryLeadersTitle')}</span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -105,7 +108,7 @@ export const TenureHighlightsSection: React.FC<TenureHighlightsSectionProps> = (
             <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-amber-500/20">
               <div className="flex items-center gap-2 text-amber-300">
                 <Crown className="w-4 h-4 text-amber-400" />
-                <h4 className="text-xs sm:text-sm font-bold tracking-tight">UK Monarchs</h4>
+                <h4 className="text-xs sm:text-sm font-bold tracking-tight">{t('tenure.ukMonarchs')}</h4>
               </div>
               <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-amber-950/60 text-amber-300 border border-amber-700/50">
                 {highlight.ukMonarchs.length}
@@ -123,7 +126,7 @@ export const TenureHighlightsSection: React.FC<TenureHighlightsSectionProps> = (
             <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-blue-500/20">
               <div className="flex items-center gap-2 text-blue-300">
                 <Landmark className="w-4 h-4 text-blue-400" />
-                <h4 className="text-xs sm:text-sm font-bold tracking-tight">UK Prime Ministers</h4>
+                <h4 className="text-xs sm:text-sm font-bold tracking-tight">{t('tenure.ukPrimeMinisters')}</h4>
               </div>
               <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-blue-950/60 text-blue-300 border border-blue-700/50">
                 {highlight.ukPrimeMinisters.length}
@@ -141,7 +144,7 @@ export const TenureHighlightsSection: React.FC<TenureHighlightsSectionProps> = (
             <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-indigo-500/20">
               <div className="flex items-center gap-2 text-indigo-300">
                 <Flag className="w-4 h-4 text-indigo-400" />
-                <h4 className="text-xs sm:text-sm font-bold tracking-tight">French Rulers</h4>
+                <h4 className="text-xs sm:text-sm font-bold tracking-tight">{t('tenure.frenchRulers')}</h4>
               </div>
               <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-indigo-950/60 text-indigo-300 border border-indigo-700/50">
                 {highlight.frenchRulers.length}

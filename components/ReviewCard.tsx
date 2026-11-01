@@ -8,9 +8,18 @@ interface ReviewCardProps {
   onMouseEnter?: () => void;
   onMouseLeave?: () => void;
   onClick?: () => void;
+  onCareerClick?: () => void;
+  onDetailsClick?: () => void;
 }
 
-const ReviewCard: React.FC<ReviewCardProps> = ({ president, onMouseEnter, onMouseLeave, onClick }) => {
+const ReviewCard: React.FC<ReviewCardProps> = ({ 
+  president, 
+  onMouseEnter, 
+  onMouseLeave, 
+  onClick,
+  onCareerClick,
+  onDetailsClick 
+}) => {
   const { t, getPresidentTranslation } = useLanguage();
   const { name, imageUrl, termStart, termEnd } = president;
   const title = getPresidentTranslation(president.id, 'title', president.title);
@@ -53,13 +62,38 @@ const ReviewCard: React.FC<ReviewCardProps> = ({ president, onMouseEnter, onMous
           </div>
         </div>
 
-        <div className="pt-1.5 border-t border-slate-700/80 flex items-center justify-between text-[11px] sm:text-xs text-blue-400 font-medium flex-shrink-0 mt-1">
-          <span className="flex items-center gap-1">
-            <GitBranch className="w-3.5 h-3.5 text-blue-400" />
-            <span className="hidden sm:inline">Career Tree</span>
-            <span className="sm:hidden">Career</span>
-          </span>
-          <span className="text-slate-400 text-[10px] sm:text-[11px] group-hover:text-white transition-colors">Tap for details →</span>
+        <div className="pt-1.5 border-t border-slate-700/80 flex items-center justify-between text-[11px] sm:text-xs text-blue-400 font-medium flex-shrink-0 mt-1 gap-1">
+          <button
+            type="button"
+            onClick={(e) => {
+              if (onCareerClick) {
+                e.stopPropagation();
+                onCareerClick();
+              } else if (onClick) {
+                onClick();
+              }
+            }}
+            className="flex items-center gap-1 hover:text-blue-300 transition-colors py-0.5 px-1 rounded hover:bg-slate-700/60 focus:outline-none"
+            aria-label={t('review.careerTree')}
+          >
+            <GitBranch className="w-3.5 h-3.5 text-blue-400 flex-shrink-0" />
+            <span className="truncate">{t('review.careerTree')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              if (onDetailsClick) {
+                e.stopPropagation();
+                onDetailsClick();
+              } else if (onClick) {
+                onClick();
+              }
+            }}
+            className="text-slate-400 text-[10px] sm:text-[11px] group-hover:text-white hover:text-white transition-colors py-0.5 px-1 rounded hover:bg-slate-700/60 focus:outline-none truncate"
+            aria-label={t('review.tapForDetails')}
+          >
+            {t('review.tapForDetails')}
+          </button>
         </div>
       </div>
     </div>

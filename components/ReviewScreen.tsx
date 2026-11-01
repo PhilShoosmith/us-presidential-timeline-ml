@@ -134,7 +134,7 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose, onApplyFilte
 
 
 const ReviewScreen: React.FC<ReviewScreenProps> = ({ presidents, onBack }) => {
-  const { t, getPresidentTranslation } = useLanguage();
+  const { t, language, getPresidentTranslation } = useLanguage();
   const [isTouched, setIsTouched] = useState(false);
   const [isHoverPaused, setIsHoverPaused] = useState(false);
   const [isManualPaused, setIsManualPaused] = useState(false);
@@ -165,6 +165,7 @@ const ReviewScreen: React.FC<ReviewScreenProps> = ({ presidents, onBack }) => {
   const [periodQuery, setPeriodQuery] = useState('');
 
   const [isRagModalOpen, setIsRagModalOpen] = useState<boolean>(false);
+  const [ragDefaultTab, setRagDefaultTab] = useState<'career' | 'overview'>('career');
   const [ragContent, setRagContent] = useState<{ title: string; text: string; imageUrl?: string; presidentId?: number; } | null>(null);
   const [ragSources, setRagSources] = useState<GroundingSource[]>([]);
   const [isRagLoading, setIsRagLoading] = useState<boolean>(false);
@@ -223,19 +224,22 @@ const ReviewScreen: React.FC<ReviewScreenProps> = ({ presidents, onBack }) => {
     setPeriodQuery('');
   };
 
-  const handleLearnMore = useCallback(async (president: President) => {
+  const handleLearnMore = useCallback(async (president: President, initialTab: 'career' | 'overview' = 'career') => {
+    setRagDefaultTab(initialTab);
     setIsRagModalOpen(true);
     setIsRagLoading(true);
     setRagContent({ title: president.name, text: '', imageUrl: president.imageUrl, presidentId: president.id });
     setRagSources([]);
 
     try {
+      const targetLangName = language === 'fr' ? 'French' : language === 'es' ? 'Spanish' : language === 'ja' ? 'Japanese' : language === 'zh' ? 'Chinese' : language === 'ar' ? 'Arabic' : language === 'hi' ? 'Hindi' : 'English';
+      const langPrompt = language !== 'en' ? ` Write the entire response in ${targetLangName}.` : '';
       const res = await fetch('/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           model: "gemini-3.1-flash-lite",
-          contents: `Tell me a brief history about the US President ${president.name}, written in an engaging and accessible tone. Focus on their rise to power, key events during their presidency, and their legacy. Keep it concise, around 3-4 paragraphs.`,
+          contents: `Tell me a brief history about the US President ${president.name}, written in an engaging and accessible tone. Focus on their rise to power, key events during their presidency, and their legacy. Keep it concise, around 3-4 paragraphs.${langPrompt}`,
         })
       });
       
@@ -357,7 +361,9 @@ const ReviewScreen: React.FC<ReviewScreenProps> = ({ presidents, onBack }) => {
                 <div key={president.id} className="w-full max-w-[18rem] sm:max-w-[20rem] mx-auto">
                   <ReviewCard
                     president={president}
-                    onClick={() => handleLearnMore(president)}
+                    onClick={() => handleLearnMore(president, 'career')}
+                    onCareerClick={() => handleLearnMore(president, 'career')}
+                    onDetailsClick={() => handleLearnMore(president, 'overview')}
                   />
                 </div>
               ))}
@@ -393,7 +399,9 @@ const ReviewScreen: React.FC<ReviewScreenProps> = ({ presidents, onBack }) => {
                     president={president}
                     onMouseEnter={() => setIsHoverPaused(true)}
                     onMouseLeave={() => setIsHoverPaused(false)}
-                    onClick={() => handleLearnMore(president)}
+                    onClick={() => handleLearnMore(president, 'career')}
+                    onCareerClick={() => handleLearnMore(president, 'career')}
+                    onDetailsClick={() => handleLearnMore(president, 'overview')}
                   />
                 </div>
               ))}
@@ -451,6 +459,7 @@ const ReviewScreen: React.FC<ReviewScreenProps> = ({ presidents, onBack }) => {
         content={ragContent}
         sources={ragSources}
         onClose={closeRagModal}
+        defaultTab={ragDefaultTab}
       />
     </div>
   );

@@ -4,6 +4,7 @@ import { presidentsCareerData, careerCategoryConfig } from '../data/presidentsCa
 import { CareerCategory, CareerNode } from '../types';
 import { presidentsTenureHighlights } from '../data/presidentsTenureHighlights';
 import { TenureHighlightsSection } from './TenureHighlightsSection';
+import { useCareerTranslation, getCategoryLabel } from '../services/careerTranslationService';
 import { 
   GitBranch, 
   FileText, 
@@ -48,7 +49,7 @@ const RAGModal: React.FC<RAGModalProps> = ({
   }, [content, defaultTab]);
 
   // Match career data by presidentId or title
-  const careerProfile = useMemo(() => {
+  const rawCareerProfile = useMemo(() => {
     if (!content) return null;
     if (content.presidentId && presidentsCareerData[content.presidentId]) {
       return presidentsCareerData[content.presidentId];
@@ -60,14 +61,23 @@ const RAGModal: React.FC<RAGModalProps> = ({
     ) || null;
   }, [content]);
 
-  const tenureHighlight = useMemo(() => {
+  const rawTenureHighlight = useMemo(() => {
     if (!content) return null;
-    const id = careerProfile?.presidentId || content.presidentId;
+    const id = rawCareerProfile?.presidentId || content.presidentId;
     if (id && presidentsTenureHighlights[id]) {
       return presidentsTenureHighlights[id];
     }
     return null;
-  }, [content, careerProfile]);
+  }, [content, rawCareerProfile]);
+
+  const { translatedCareer, translatedTenure, isTranslating: isCareerTranslating } = useCareerTranslation(
+    rawCareerProfile,
+    rawTenureHighlight,
+    language
+  );
+
+  const careerProfile = translatedCareer || rawCareerProfile;
+  const tenureHighlight = translatedTenure || rawTenureHighlight;
 
   useEffect(() => {
     setTranslatedText(null);
@@ -175,15 +185,15 @@ const RAGModal: React.FC<RAGModalProps> = ({
                 </h2>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                {careerProfile ? `${careerProfile.highestEducation} • ${careerProfile.primaryField}` : 'Presidential Overview'}
+                {careerProfile ? `${careerProfile.highestEducation} • ${careerProfile.primaryField}` : t('overview.subTitle')}
               </p>
             </div>
           </div>
           
           <div className="flex items-center gap-2">
-            {isTranslating && (
+            {(isTranslating || isCareerTranslating) && (
               <span className="px-2.5 py-1 text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 rounded-full animate-pulse">
-                {t('rag.translating')}
+                {activeTab === 'career' ? t('career.translating') : t('overview.translating')}
               </span>
             )}
             <button 
@@ -208,7 +218,7 @@ const RAGModal: React.FC<RAGModalProps> = ({
               }`}
             >
               <GitBranch className="w-4 h-4" />
-              <span>Career Tree & Education</span>
+              <span>{t('career.tabTitle')}</span>
               {careerProfile && (
                 <span className="ml-1 text-[11px] font-mono px-1.5 py-0.2 bg-blue-950/60 border border-blue-800/60 text-blue-300 rounded-full">
                   {careerProfile.treeNodes.length}
@@ -225,12 +235,12 @@ const RAGModal: React.FC<RAGModalProps> = ({
               }`}
             >
               <FileText className="w-4 h-4" />
-              <span>Historical Overview & Legacy</span>
+              <span>{t('overview.tabTitle')}</span>
             </button>
           </div>
 
           {activeTab === 'career' && careerProfile && (
-            <div className="hidden sm:flex items-center bg-slate-800 rounded-lg p-0.5 border border-slate-700 text-xs mb-1.5">
+            <div className="flex items-center bg-slate-800 rounded-lg p-0.5 border border-slate-700 text-xs mb-1.5">
               <button
                 onClick={() => setViewMode('tree')}
                 className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md font-medium transition-colors ${
@@ -240,7 +250,7 @@ const RAGModal: React.FC<RAGModalProps> = ({
                 }`}
               >
                 <GitBranch className="w-3.5 h-3.5" />
-                <span>Tree View</span>
+                <span>{t('career.treeViewShort')}</span>
               </button>
               <button
                 onClick={() => setViewMode('timeline')}
@@ -251,7 +261,7 @@ const RAGModal: React.FC<RAGModalProps> = ({
                 }`}
               >
                 <Layers className="w-3.5 h-3.5" />
-                <span>Timeline</span>
+                <span>{t('career.timelineViewShort')}</span>
               </button>
             </div>
           )}
@@ -266,7 +276,7 @@ const RAGModal: React.FC<RAGModalProps> = ({
                 <div className="bg-slate-800/70 p-2.5 rounded-lg border border-slate-700/60">
                   <div className="text-slate-400 font-medium flex items-center gap-1 mb-0.5">
                     <GraduationCap className="w-3.5 h-3.5 text-blue-400" />
-                    <span>Education:</span>
+                    <span>{t('career.educationShort')}</span>
                   </div>
                   <span className="font-semibold text-white">{careerProfile.highestEducation}</span>
                   <span className="block text-[11px] text-slate-400 mt-0.5">{careerProfile.almaMater}</span>
@@ -275,7 +285,7 @@ const RAGModal: React.FC<RAGModalProps> = ({
                 <div className="bg-slate-800/70 p-2.5 rounded-lg border border-slate-700/60">
                   <div className="text-slate-400 font-medium flex items-center gap-1 mb-0.5">
                     <Briefcase className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Primary Calling:</span>
+                    <span>{t('career.primaryCalling')}</span>
                   </div>
                   <span className="font-semibold text-white">{careerProfile.primaryField}</span>
                 </div>
@@ -283,7 +293,7 @@ const RAGModal: React.FC<RAGModalProps> = ({
                 <div className="bg-slate-800/70 p-2.5 rounded-lg border border-slate-700/60">
                   <div className="text-slate-400 font-medium flex items-center gap-1 mb-0.5">
                     <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Launchpad Role:</span>
+                    <span>{t('career.launchpadRole')}</span>
                   </div>
                   <span className="font-semibold text-emerald-300">{careerProfile.steppingStoneRole}</span>
                 </div>
@@ -299,7 +309,7 @@ const RAGModal: React.FC<RAGModalProps> = ({
                       : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                   }`}
                 >
-                  All ({careerProfile.treeNodes.length})
+                  {t('career.allRoles')} ({careerProfile.treeNodes.length})
                 </button>
 
                 {(Object.keys(careerCategoryConfig) as CareerCategory[]).map(cat => {
@@ -319,7 +329,7 @@ const RAGModal: React.FC<RAGModalProps> = ({
                       }`}
                     >
                       {renderCategoryIcon(cat, 'w-3.5 h-3.5')}
-                      <span>{config.label.split('&')[0]}</span>
+                      <span>{getCategoryLabel(cat, t)}</span>
                       <span className="text-[10px] font-mono">({count})</span>
                     </button>
                   );
@@ -359,12 +369,12 @@ const RAGModal: React.FC<RAGModalProps> = ({
                           <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className={`px-2.5 py-0.5 text-xs font-semibold rounded-full border ${config.badgeBg} ${config.badgeText} ${config.badgeBorder}`}>
-                                {config.label}
+                                {getCategoryLabel(node.category, t)}
                               </span>
                               {node.highlight && (
                                 <span className="px-2 py-0.5 text-[11px] font-bold rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1">
                                   <Sparkles className="w-3 h-3" />
-                                  Key Landmark Role
+                                  {t('career.keyLandmarkRole')}
                                 </span>
                               )}
                             </div>
@@ -409,7 +419,7 @@ const RAGModal: React.FC<RAGModalProps> = ({
                         <div>
                           <div className="flex items-center justify-between mb-1.5">
                             <span className={`px-2 py-0.5 text-[11px] font-semibold rounded border ${config.badgeBg} ${config.badgeText} ${config.badgeBorder}`}>
-                              {config.label}
+                              {getCategoryLabel(node.category, t)}
                             </span>
                             <span className="text-xs font-mono font-bold text-slate-300 bg-slate-900 px-2 py-0.5 rounded">
                               {node.years}
@@ -425,8 +435,9 @@ const RAGModal: React.FC<RAGModalProps> = ({
                         {node.highlight && (
                           <div className="mt-2.5 pt-2 border-t border-slate-700/60 flex items-center justify-between text-[11px] text-amber-300">
                             <span className="font-semibold flex items-center gap-1">
-                              <Sparkles className="w-3 h-3" /> Key Stepping Stone
+                              <Sparkles className="w-3 h-3" /> {t('career.landmarkStep')}
                             </span>
+                            <span className="text-slate-400">{t('career.pivotalRoleDesc')}</span>
                           </div>
                         )}
                       </div>
@@ -447,11 +458,11 @@ const RAGModal: React.FC<RAGModalProps> = ({
             <div>
               {isLoading ? (
                 <div className="flex flex-col justify-center items-center h-48 text-center p-4">
-                  <p className="text-lg text-slate-300">{t('rag.findingInfo')}</p>
+                  <p className="text-lg text-slate-300">{t('overview.loadingInfo') || t('rag.findingInfo')}</p>
                   <p className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500 my-2">
                     {content?.title}
                   </p>
-                  <p className="text-slate-400 animate-pulse">{t('rag.pleaseWait')}</p>
+                  <p className="text-slate-400 animate-pulse">{t('overview.pleaseWait') || t('rag.pleaseWait')}</p>
                 </div>
               ) : (
                 <>
@@ -462,7 +473,7 @@ const RAGModal: React.FC<RAGModalProps> = ({
                   </div>
                   {sources.length > 0 && (
                     <div className="mt-6 pt-4 border-t border-slate-800">
-                      <h3 className="text-base font-semibold text-slate-200 mb-2">{t('rag.sources')}</h3>
+                      <h3 className="text-base font-semibold text-slate-200 mb-2">{t('overview.sources') || t('rag.sources')}</h3>
                       <ul className="list-disc list-inside space-y-1">
                         {sources.map((source, index) => (
                           <li key={index} className="truncate text-xs">
@@ -490,8 +501,8 @@ const RAGModal: React.FC<RAGModalProps> = ({
         <footer className="px-5 py-3 border-t border-slate-800 bg-slate-900 flex justify-between items-center flex-shrink-0 text-xs text-slate-400">
           <span>
             {activeTab === 'career' && careerProfile 
-              ? `${filteredNodes.length} key positions & education milestones shown`
-              : 'Historical overview powered by Gemini & historical records'}
+              ? t('career.positionsMilestonesShown', { count: filteredNodes.length })
+              : t('overview.poweredBy')}
           </span>
           <button
             onClick={onClose}
