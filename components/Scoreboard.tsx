@@ -9,30 +9,39 @@ interface ScoreboardProps {
   round: number;
   totalRounds: number;
   timeLeft: number;
+  roundDuration?: number;
   isAdmin: boolean;
   isMuted?: boolean;
   onToggleMute?: () => void;
 }
 
-const Scoreboard: React.FC<ScoreboardProps> = ({ score, incorrect, round, totalRounds, timeLeft, isAdmin, isMuted, onToggleMute }) => {
+const Scoreboard: React.FC<ScoreboardProps> = ({
+  score,
+  incorrect,
+  round,
+  totalRounds,
+  timeLeft,
+  roundDuration = ROUND_DURATION_SECONDS,
+  isAdmin,
+  isMuted,
+  onToggleMute,
+}) => {
   const { t } = useLanguage();
   const radius = 24;
   const circumference = 2 * Math.PI * radius;
-  // Calculate strokeDashoffset:
-  // When timeLeft == ROUND_DURATION_SECONDS, offset = 0 (full circle)
-  // When timeLeft == 0, offset = circumference (empty circle)
-  const strokeDashoffset = circumference - ((timeLeft / ROUND_DURATION_SECONDS) * circumference);
+  const safeDuration = Math.max(1, roundDuration);
+  const ratio = Math.max(0, Math.min(1, timeLeft / safeDuration));
+  const strokeDashoffset = circumference - ratio * circumference;
 
   let strokeColor = 'stroke-cyan-400';
   let textColor = 'text-white';
-  
-  if (timeLeft <= 10) {
+
+  const warnThreshold = Math.min(10, Math.max(6, Math.round(safeDuration * 0.35)));
+  if (timeLeft <= warnThreshold) {
     strokeColor = 'stroke-yellow-400';
   }
   if (timeLeft <= 5) {
     strokeColor = 'stroke-red-500';
-  }
-  if (timeLeft <= 5) {
     textColor = 'text-red-500 animate-pulse';
   }
 
@@ -44,11 +53,11 @@ const Scoreboard: React.FC<ScoreboardProps> = ({ score, incorrect, round, totalR
         <div className="flex items-center gap-4 sm:gap-6">
           <div className="flex flex-col items-center">
              <span className="text-[10px] sm:text-xs text-slate-400 uppercase tracking-wider font-semibold">{t('scoreboard.score').split(':')[0]}</span>
-             <span className="text-green-400 font-bold text-xl sm:text-2xl leading-none">{score}</span>
+             <span className="text-green-400 font-bold text-xl sm:text-2xl leading-none tabular-nums">{score}</span>
           </div>
           <div className="flex flex-col items-center">
              <span className="text-[10px] sm:text-xs text-slate-400 uppercase tracking-wider font-semibold">{t('scoreboard.incorrect').split(':')[0]}</span>
-             <span className="text-red-400 font-bold text-xl sm:text-2xl leading-none">{incorrect}</span>
+             <span className="text-red-400 font-bold text-xl sm:text-2xl leading-none tabular-nums">{incorrect}</span>
           </div>
         </div>
 
@@ -81,7 +90,7 @@ const Scoreboard: React.FC<ScoreboardProps> = ({ score, incorrect, round, totalR
                             strokeDashoffset={strokeDashoffset}
                         />
                     </svg>
-                    <span className={`absolute text-lg sm:text-xl font-bold ${textColor}`}>
+                    <span className={`absolute text-lg sm:text-xl font-bold tabular-nums ${textColor}`}>
                         {timeLeft}
                     </span>
                 </div>
@@ -92,7 +101,7 @@ const Scoreboard: React.FC<ScoreboardProps> = ({ score, incorrect, round, totalR
         <div className="flex justify-end items-center gap-3 sm:gap-4">
              <div className="flex flex-col items-end">
                 <span className="text-[10px] sm:text-xs text-slate-400 uppercase tracking-wider font-semibold">{t('scoreboard.round').split(' ')[0]}</span>
-                <div className="text-white font-bold text-xl sm:text-2xl leading-none">
+                <div className="text-white font-bold text-xl sm:text-2xl leading-none tabular-nums">
                     {round} <span className="text-slate-500 text-base sm:text-lg">/ {totalRounds}</span>
                 </div>
             </div>
@@ -100,8 +109,8 @@ const Scoreboard: React.FC<ScoreboardProps> = ({ score, incorrect, round, totalR
               <button
                 onClick={onToggleMute}
                 className="p-1.5 sm:p-2 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors focus:outline-none focus:ring-2 focus:ring-cyan-500"
-                title={isMuted ? "Unmute Sound" : "Mute Sound"}
-                aria-label={isMuted ? "Unmute Sound" : "Mute Sound"}
+                title={isMuted ? t('start.unmuteAudio') : t('start.muteAudio')}
+                aria-label={isMuted ? t('start.unmuteAudio') : t('start.muteAudio')}
               >
                 {isMuted ? <VolumeX className="w-4 h-4 sm:w-5 sm:h-5 text-red-400" /> : <Volume2 className="w-4 h-4 sm:w-5 sm:h-5 text-cyan-400" />}
               </button>

@@ -1,0 +1,44 @@
+{
+  "entities": {
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "A submitted Hall of Fame score for a completed game round.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Player display name shown on the Hall of Fame.",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "score": {
+          "type": "number",
+          "description": "Number of correct answers out of 10 rounds (0-10)."
+        },
+        "total_time_left": {
+          "type": "number",
+          "description": "Cumulative remaining seconds across all rounds (0-300)."
+        },
+        "game_mode": {
+          "type": "string",
+          "description": "Game mode played.",
+          "enum": ["fact", "year", "president"]
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the score was recorded."
+        }
+      },
+      "required": ["name", "score", "total_time_left", "game_mode", "created_at"]
+    }
+  },
+  "firestore": {
+    "/leaderboard/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/LeaderboardEntry"
+      },
+      "description": "Public Hall of Fame scores for all three game modes."
+    }
+  }
+}

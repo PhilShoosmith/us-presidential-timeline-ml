@@ -1,23 +1,28 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { LeaderboardEntry, GameMode } from '../types';
-import { db } from '../lib/firebase';
-import { collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
+import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { collection, query, where, orderBy, limit, getDocs, Timestamp } from 'firebase/firestore';
 import { useLanguage } from '../contexts/LanguageContext';
 import Confetti from './Confetti';
 
 interface LeaderboardProps {
   onBack: () => void;
+  isMuted?: boolean;
+  onToggleMute?: () => void;
 }
 
-const Leaderboard: React.FC<LeaderboardProps> = ({ onBack }) => {
+const Leaderboard: React.FC<LeaderboardProps> = ({ onBack, isMuted: externalMuted, onToggleMute }) => {
   const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<GameMode>('fact');
   const [timeFilter, setTimeFilter] = useState<'last_week' | 'last_month' | 'all_time'>('all_time');
   const [scores, setScores] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [isMuted, setIsMuted] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
+  const [localMuted, setLocalMuted] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const isMuted = externalMuted !== undefined ? externalMuted : localMuted;
 
   useEffect(() => {
     const audio = new Audio('https://upload.wikimedia.org/wikipedia/commons/6/65/Star_Spangled_Banner_instrumental.ogg');
@@ -25,15 +30,16 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ onBack }) => {
     audio.volume = 0.2; // Play softly
     audio.muted = isMuted;
     audioRef.current = audio;
-    
-    const playPromise = audio.play();
 
-    if (playPromise !== undefined) {
-      playPromise.catch(err => {
-        if (err.name !== 'AbortError') {
-          console.error('Audio playback failed:', err);
-        }
-      });
+    if (!isMuted) {
+      const playPromise = audio.play();
+      if (playPromise !== undefined) {
+        playPromise.catch(err => {
+          if (err.name !== 'AbortError') {
+            console.error('Audio playback failed:', err);
+          }
+        });
+      }
     }
 
     return () => {
@@ -43,18 +49,42 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ onBack }) => {
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.muted = isMuted;
+    if (isMuted) {
+      audio.pause();
+    } else if (audio.paused) {
+      audio.play().catch(err => {
+        if (err.name !== 'AbortError') {
+          console.error('Audio playback failed:', err);
+        }
+      });
+    }
+  }, [isMuted]);
+
   const toggleMute = () => {
-    if (audioRef.current) {
-      audioRef.current.muted = !isMuted;
-      setIsMuted(!isMuted);
+    if (onToggleMute) {
+      onToggleMute();
+    } else {
+      setLocalMuted(prev => !prev);
     }
   };
 
   useEffect(() => {
+    let cancelled = false;
     const fetchScores = async () => {
       setLoading(true);
+      setError(null);
       try {
-        if (!db) { setLoading(false); return; }
+        if (!db) {
+          if (!cancelled) {
+            setError(t('leaderboard.loadError'));
+            setLoading(false);
+          }
+          return;
+        }
         
         let data: any[] = [];
         
@@ -69,37 +99,54 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ onBack }) => {
           const snapshot = await getDocs(q);
           data = snapshot.docs.map(doc => doc.data());
         } else {
-          // Fetch all for the active tab to filter client-side by date to avoid index requirements
-          const q = query(
-            collection(db, 'leaderboard'),
-            where('game_mode', '==', activeTab)
-          );
-          const snapshot = await getDocs(q);
-          let allData = snapshot.docs.map(doc => doc.data());
-          
           const now = new Date();
-          let cutoffDate = new Date();
+          const cutoffDate = new Date();
           if (timeFilter === 'last_week') {
             cutoffDate.setDate(now.getDate() - 7);
           } else if (timeFilter === 'last_month') {
             cutoffDate.setMonth(now.getMonth() - 1);
           }
-          
-          data = allData.filter(row => {
-            if (!row.created_at) return false;
-            const dateObj = row.created_at.toDate ? row.created_at.toDate() : new Date(row.created_at);
-            return dateObj >= cutoffDate;
-          });
-          
-          // Client-side sort: score DESC, total_time_left DESC
+
+          try {
+            // Bounded date-filtered query so reads scale with recent activity, not all-time size
+            const dateQuery = query(
+              collection(db, 'leaderboard'),
+              where('game_mode', '==', activeTab),
+              where('created_at', '>=', Timestamp.fromDate(cutoffDate)),
+              orderBy('created_at', 'desc'),
+              limit(200)
+            );
+            const snapshot = await getDocs(dateQuery);
+            data = snapshot.docs.map(doc => doc.data());
+          } catch (queryErr: any) {
+            // Graceful bounded fallback if a composite index on (game_mode, created_at) is unavailable
+            if (queryErr?.code === 'failed-precondition') {
+              const fallbackQuery = query(
+                collection(db, 'leaderboard'),
+                where('game_mode', '==', activeTab),
+                orderBy('score', 'desc'),
+                orderBy('total_time_left', 'desc'),
+                limit(200)
+              );
+              const snapshot = await getDocs(fallbackQuery);
+              data = snapshot.docs.map(doc => doc.data()).filter(row => {
+                if (!row.created_at) return false;
+                const dateObj = row.created_at.toDate ? row.created_at.toDate() : new Date(row.created_at);
+                return dateObj >= cutoffDate;
+              });
+            } else {
+              throw queryErr;
+            }
+          }
+
+          // Sort top scores: score DESC, total_time_left DESC
           data.sort((a, b) => {
             if (b.score !== a.score) {
               return (b.score || 0) - (a.score || 0);
             }
             return (b.total_time_left || 0) - (a.total_time_left || 0);
           });
-          
-          // Limit to 10
+
           data = data.slice(0, 10);
         }
         
@@ -116,19 +163,32 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ onBack }) => {
           };
         });
 
-        setScores(formattedData);
-        setError(null);
+        if (!cancelled) {
+          setScores(formattedData);
+          setError(null);
+        }
       } catch (err: any) {
-        console.error('Error fetching leaderboard:', err);
-        setError(err?.message || 'Failed to load scores');
-        setScores([]);
+        try {
+          handleFirestoreError(err, OperationType.LIST, 'leaderboard');
+        } catch {
+          // Structured error logged; show user-friendly state below
+        }
+        if (!cancelled) {
+          setError(t('leaderboard.loadError'));
+          setScores([]);
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     };
 
     fetchScores();
-  }, [activeTab, timeFilter]);
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, timeFilter, retryCount, t]);
 
   const getTabTitle = (mode: GameMode) => {
     if (mode === 'fact') return t('start.guessPresident');
@@ -171,7 +231,8 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ onBack }) => {
             <button 
               onClick={toggleMute} 
               className="w-10 h-10 flex items-center justify-center bg-slate-700 hover:bg-slate-600 rounded-xl transition-all text-xl shrink-0"
-              title={isMuted ? "Unmute music" : "Mute music"}
+              title={isMuted ? t('start.unmuteAudio') : t('start.muteAudio')}
+              aria-label={isMuted ? t('start.unmuteAudio') : t('start.muteAudio')}
             >
               {isMuted ? '🔇' : '🔊'}
             </button>
@@ -213,6 +274,21 @@ const Leaderboard: React.FC<LeaderboardProps> = ({ onBack }) => {
                 <tr>
                   <td colSpan={5} className="px-2 sm:px-4 md:px-6 py-10 sm:py-12 text-center text-slate-500 animate-pulse text-xs sm:text-sm">
                     {t('leaderboard.loading')}
+                  </td>
+                </tr>
+              ) : error ? (
+                <tr>
+                  <td colSpan={5} className="px-4 py-10 sm:py-12 text-center">
+                    <p className="text-red-400 font-medium text-xs sm:text-sm mb-3" role="alert">
+                      {error}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setRetryCount(c => c + 1)}
+                      className="px-4 py-1.5 bg-slate-700 hover:bg-slate-600 text-white font-semibold rounded-lg text-xs sm:text-sm transition-colors"
+                    >
+                      {t('leaderboard.retry')}
+                    </button>
                   </td>
                 </tr>
               ) : scores.length > 0 ? (

@@ -1,5 +1,5 @@
-import { President } from '../types';
-import { ROUNDS_PER_GAME } from '../constants';
+import { EraId, President } from '../types';
+import { getEraConfig, ROUNDS_PER_GAME } from '../constants';
 
 // This file can be updated via the in-game admin panel.
 export const allPresidents: President[] = [
@@ -511,14 +511,29 @@ export const allPresidents: President[] = [
   }
 ];
 
-export const getGamePresidents = (sourcePresidents: President[]): President[] => {
-  const shuffled = [...sourcePresidents].sort(() => 0.5 - Math.random());
-  return shuffled.slice(0, ROUNDS_PER_GAME);
+export const getEraPresidents = (sourcePresidents: President[], eraId: EraId = 'all'): President[] => {
+  if (eraId === 'all') return sourcePresidents;
+  const era = getEraConfig(eraId);
+  return sourcePresidents.filter(p => p.termStart >= era.startYear && p.termStart < era.endYear);
 };
 
-export const getSuccessorGamePresidents = (sourcePresidents: President[]): President[] => {
-  // Exclude the last president as they have no successor in the list
-  const eligiblePresidents = sourcePresidents.slice(0, -1);
-  const shuffled = [...eligiblePresidents].sort(() => 0.5 - Math.random());
-  return shuffled.slice(0, ROUNDS_PER_GAME);
+const shuffleArray = <T,>(items: T[]): T[] => {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+};
+
+export const getGamePresidents = (sourcePresidents: President[], eraId: EraId = 'all'): President[] => {
+  const pool = getEraPresidents(sourcePresidents, eraId);
+  return shuffleArray(pool).slice(0, Math.min(ROUNDS_PER_GAME, pool.length));
+};
+
+export const getSuccessorGamePresidents = (sourcePresidents: President[], eraId: EraId = 'all'): President[] => {
+  // Exclude the very last president in the full chronological list as they have no successor
+  const lastPresidentId = sourcePresidents[sourcePresidents.length - 1]?.id;
+  const eraPool = getEraPresidents(sourcePresidents, eraId).filter(p => p.id !== lastPresidentId);
+  return shuffleArray(eraPool).slice(0, Math.min(ROUNDS_PER_GAME, eraPool.length));
 };

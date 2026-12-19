@@ -82,3 +82,70 @@ export interface PresidentCareerProfile {
   steppingStoneRole: string;
   treeNodes: CareerNode[];
 }
+
+export type EraId = 'all' | 'early-republic' | 'civil-war' | 'american-century' | 'modern-america';
+
+export interface EraConfig {
+  id: EraId;
+  periodName: string | null;
+  labelKey: string;
+  shortLabelKey: string;
+  yearRangeLabel: string;
+  startYear: number; // Inclusive president termStart lower bound
+  endYear: number;   // Exclusive president termStart upper bound
+  timelineStart: number;
+  timelineEnd: number;
+  timelineTickStep: number;
+  roundDurationSeconds: number;
+  yearTolerance: number;
+  accentColor: string;
+  barColor: string;
+}
+
+export interface RoundRecord {
+  roundNumber: number;
+  president: President;
+  targetPresident: President;
+  guess: AnyLastGuess;
+  timeRemaining: number;
+}
+
+export interface PersonalBest {
+  score: number;
+  totalRounds: number;
+  totalTimeLeft: number;
+  eraId: EraId;
+  date: string;
+}
+
+export interface EraMasteryRecord {
+  gamesPlayed: number;
+  totalCorrect: number;
+  totalQuestions: number;
+  bestScore: number;
+  bestTotalRounds: number;
+  bestAccuracy: number;
+  bestTimeLeft: number;
+  masteredPresidentIds: number[];
+  lastPlayed?: string;
+}
+
+export interface PlayerProgress {
+  version: number;
+  totalGamesPlayed: number;
+  totalCorrect: number;
+  totalQuestions: number;
+  currentAnswerStreak: number;
+  bestAnswerStreak: number;
+  personalBestsByMode: Partial<Record<GameMode, PersonalBest>>;
+  personalBestsByModeAndEra: Partial<Record<string, PersonalBest>>;
+  eraMastery: Record<EraId, EraMasteryRecord>;
+}
+
+export interface GameOutcomeSummary {
+  isNewModeBest: boolean;
+  isNewEraBest: boolean;
+  bestStreakInGame: number;
+  isNewAllTimeStreak: boolean;
+}
+

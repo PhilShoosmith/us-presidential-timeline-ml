@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useLanguage } from '../contexts/LanguageContext';
+import { useLanguage, Language } from '../contexts/LanguageContext';
 import { presidentsCareerData, careerCategoryConfig } from '../data/presidentsCareerData';
 import { CareerCategory, CareerNode } from '../types';
 import { presidentsTenureHighlights } from '../data/presidentsTenureHighlights';
@@ -22,7 +22,7 @@ import {
 interface RAGModalProps {
   isOpen: boolean;
   isLoading: boolean;
-  content: { title: string; text: string; imageUrl?: string; presidentId?: number } | null;
+  content: { title: string; text: string; imageUrl?: string; presidentId?: number; language?: Language } | null;
   sources: { uri: string; title: string }[];
   onClose: () => void;
   defaultTab?: 'career' | 'overview';
@@ -81,9 +81,14 @@ const RAGModal: React.FC<RAGModalProps> = ({
 
   useEffect(() => {
     setTranslatedText(null);
-    
+    setIsTranslating(false);
+
+    if (!content?.text) return;
+    const contentLang = content.language ?? 'en';
+    if (contentLang === language) return;
+
+    let cancelled = false;
     const autoTranslate = async () => {
-      if (!content?.text || language === 'en') return;
       setIsTranslating(true);
       try {
         const targetLang = language === 'fr' ? 'French' : language === 'es' ? 'Spanish' : language === 'ja' ? 'Japanese' : language === 'zh' ? 'Chinese' : language === 'ar' ? 'Arabic' : language === 'hi' ? 'Hindi' : 'English';
@@ -107,17 +112,24 @@ const RAGModal: React.FC<RAGModalProps> = ({
             throw new Error(`Failed to parse JSON (Status: ${res.status}): ${rawText.substring(0, 200)}...`);
           }
         }
-        if (response.text) {
+        if (!cancelled && response.text) {
           setTranslatedText(response.text);
         }
       } catch (error) {
-        console.error("Translation error", error);
+        if (!cancelled) {
+          console.error("Translation error", error);
+        }
       } finally {
-        setIsTranslating(false);
+        if (!cancelled) {
+          setIsTranslating(false);
+        }
       }
     };
 
     autoTranslate();
+    return () => {
+      cancelled = true;
+    };
   }, [content, language]);
 
   if (!isOpen) return null;
@@ -338,7 +350,7 @@ const RAGModal: React.FC<RAGModalProps> = ({
 
               {/* Tree or Timeline View */}
               {viewMode === 'tree' ? (
-                <div className="relative pl-6 sm:pl-10 space-y-5 before:absolute before:left-3 sm:before:left-5 before:top-3 before:bottom-3 before:w-0.5 before:bg-gradient-to-b before:from-blue-500 before:via-purple-500 before:to-amber-400">
+                <div className="relative ps-6 sm:ps-10 space-y-5 before:absolute before:start-3 sm:before:start-5 before:top-3 before:bottom-3 before:w-0.5 before:bg-gradient-to-b before:from-blue-500 before:via-purple-500 before:to-amber-400">
                   {filteredNodes.map((node: CareerNode) => {
                     const config = careerCategoryConfig[node.category];
                     const isPresidency = node.category === 'presidency';
@@ -346,7 +358,7 @@ const RAGModal: React.FC<RAGModalProps> = ({
                     return (
                       <div key={node.id} className="relative group">
                         <div
-                          className={`absolute -left-6 sm:-left-10 top-3 w-6 h-6 sm:w-8 sm:h-8 rounded-full border-2 flex items-center justify-center transition-transform shadow-lg ${
+                          className={`absolute -start-6 sm:-start-10 top-3 w-6 h-6 sm:w-8 sm:h-8 rounded-full border-2 flex items-center justify-center transition-transform shadow-lg ${
                             isPresidency
                               ? 'bg-amber-500 border-yellow-200 text-slate-950 ring-4 ring-amber-500/30'
                               : node.highlight

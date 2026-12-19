@@ -1,7 +1,31 @@
 import React, { useState, useCallback, useEffect, useRef, useMemo } from 'react';
-import { President, GameState, AnyLastGuess, GameMode, LeaderboardEntry, HighScores } from './types';
-import { getGamePresidents, allPresidents, getSuccessorGamePresidents } from './services/gameService';
-import { ROUNDS_PER_GAME, YEAR_TOLERANCE, ROUND_DURATION_SECONDS, HISTORICAL_PERIODS } from './constants';
+import {
+  President,
+  GameState,
+  AnyLastGuess,
+  GameMode,
+  EraId,
+  RoundRecord,
+  PlayerProgress,
+  GameOutcomeSummary,
+} from './types';
+import {
+  getGamePresidents,
+  getEraPresidents,
+  allPresidents,
+  getSuccessorGamePresidents,
+} from './services/gameService';
+import {
+  ROUNDS_PER_GAME,
+  ROUND_DURATION_SECONDS,
+  HISTORICAL_PERIODS,
+  getEraConfig,
+} from './constants';
+import {
+  loadProgress,
+  recordCompletedGame,
+  resetProgress as resetLocalProgress,
+} from './services/progressService';
 import StartScreen from './components/StartScreen';
 import Scoreboard from './components/Scoreboard';
 import PresidentCard from './components/PresidentCard';
@@ -18,11 +42,12 @@ import PrivacyPolicy from './components/PrivacyPolicy';
 import TermsOfService from './components/TermsOfService';
 import Leaderboard from './components/Leaderboard';
 import Instructions from './components/Instructions';
-import { db } from './lib/firebase';
+import { db, handleFirestoreError, OperationType } from './lib/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { soundService } from './services/soundService';
+import { fetchPresidentOverview } from './services/overviewService';
 
-import { useLanguage } from './contexts/LanguageContext';
+import { useLanguage, Language } from './contexts/LanguageContext';
 
 interface GroundingSource {
   uri: string;
@@ -55,10 +80,20 @@ const DynamicBackground: React.FC<{ period: (typeof HISTORICAL_PERIODS)[0] | nul
 const App: React.FC = () => {
   const [gameState, setGameState] = useState<GameState>('start');
   const [gameMode, setGameMode] = useState<GameMode>('year');
-  console.log("App is rendering", { gameState, gameMode });
-  const [allPresidentsData, setAllPresidentsData] = useState<President[]>(allPresidents);
+  const [selectedEra, setSelectedEra] = useState<EraId>('all');
+  const [allPresidentsData] = useState<President[]>(allPresidents);
   const [gamePresidentIds, setGamePresidentIds] = useState<number[]>([]);
-  
+  const [roundHistory, setRoundHistory] = useState<RoundRecord[]>([]);
+  const [progress, setProgress] = useState<PlayerProgress>(() => loadProgress());
+  const [gameOutcomeSummary, setGameOutcomeSummary] = useState<GameOutcomeSummary | null>(null);
+  const hasRecordedCurrentGameRef = useRef<boolean>(false);
+
+  const activeEraConfig = useMemo(() => getEraConfig(selectedEra), [selectedEra]);
+  const eraPresidents = useMemo(
+    () => getEraPresidents(allPresidentsData, selectedEra),
+    [allPresidentsData, selectedEra]
+  );
+
   const [currentRound, setCurrentRound] = useState<number>(0);
   const [score, setScore] = useState<number>(0);
   const [totalTimeLeft, setTotalTimeLeft] = useState<number>(0);
@@ -70,15 +105,15 @@ const App: React.FC = () => {
   }, [timeLeft]);
 
   const [typedYear, setTypedYear] = useState<string>('');
-  const [isAdmin, setIsAdmin] = useState<boolean>(false);
-  const [adminViewIndex, setAdminViewIndex] = useState<number>(0);
+  const [isAdmin] = useState<boolean>(false);
+  const [adminViewIndex] = useState<number>(0);
   const timerIdRef = useRef<number | null>(null);
-  
+
   const [isGuessingInProgress, setIsGuessingInProgress] = useState(false);
   const [guessFeedback, setGuessFeedback] = useState<{ type: 'president' | 'year', value: number, isCorrect: boolean } | null>(null);
 
   const [isRagModalOpen, setIsRagModalOpen] = useState<boolean>(false);
-  const [ragContent, setRagContent] = useState<{ title: string; text: string; imageUrl?: string; presidentId?: number; } | null>(null);
+  const [ragContent, setRagContent] = useState<{ title: string; text: string; imageUrl?: string; presidentId?: number; language?: Language; } | null>(null);
   const [ragSources, setRagSources] = useState<GroundingSource[]>([]);
   const [isRagLoading, setIsRagLoading] = useState<boolean>(false);
 
@@ -96,6 +131,8 @@ const App: React.FC = () => {
       .filter((m): m is President => m !== undefined),
     [gamePresidentIds, allPresidentsData]
   );
+
+  const totalRounds = presidents.length > 0 ? presidents.length : ROUNDS_PER_GAME;
 
   const [isSoundMuted, setIsSoundMuted] = useState<boolean>(() => soundService.getMuted());
   const toggleSoundMute = useCallback(() => {
@@ -123,22 +160,65 @@ const App: React.FC = () => {
     soundService.stopTimerSound();
   }, []);
 
-  const startGame = useCallback((mode: GameMode) => {
+  const handleOpenLearnMore = useCallback(async (p: President) => {
+    setIsRagModalOpen(true);
+    setIsRagLoading(true);
+    setRagSources([]);
+    setRagContent({ title: p.name, text: '', imageUrl: p.imageUrl, presidentId: p.id, language });
+    try {
+      const result = await fetchPresidentOverview({
+        presidentId: p.id,
+        presidentName: p.name,
+        language,
+        useGoogleSearch: true,
+        detailedPrompt: false,
+      });
+      setRagContent({
+        title: p.name,
+        text: result.text,
+        imageUrl: p.imageUrl,
+        presidentId: p.id,
+        language: result.language,
+      });
+      setRagSources(result.sources);
+    } catch {
+      setRagContent({ title: p.name, text: t('rag.error'), imageUrl: p.imageUrl, presidentId: p.id, language });
+    } finally {
+      setIsRagLoading(false);
+    }
+  }, [language, t]);
+
+  const handleOpenCareerTree = useCallback((p: President) => {
+    setSelectedCareerPresident(p);
+    setIsCareerTreeOpen(true);
+  }, []);
+
+  const handleResetProgress = useCallback(() => {
+    setProgress(resetLocalProgress());
+  }, []);
+
+  const startGame = useCallback((mode: GameMode, eraOverride?: EraId) => {
+    const eraToUse = eraOverride ?? selectedEra;
+    const eraCfg = getEraConfig(eraToUse);
     soundService.resume();
     soundService.stopOpeningMusic();
     setShowConfetti(false);
     setGameMode(mode);
     const gamePresidents = (mode === 'year' || mode === 'fact')
-      ? getGamePresidents(allPresidentsData) 
-      : getSuccessorGamePresidents(allPresidentsData);
+      ? getGamePresidents(allPresidentsData, eraToUse)
+      : getSuccessorGamePresidents(allPresidentsData, eraToUse);
     setGamePresidentIds(gamePresidents.map(m => m.id));
+    setRoundHistory([]);
+    setGameOutcomeSummary(null);
+    hasRecordedCurrentGameRef.current = false;
     setCurrentRound(0);
     setScore(0);
     setTotalTimeLeft(0);
+    setTimeLeft(eraCfg.roundDurationSeconds);
     setLastGuess(null);
     setTypedYear('');
     setGameState('playing');
-  }, [allPresidentsData]);
+  }, [allPresidentsData, selectedEra]);
 
   const handleShowLeaderboard = useCallback(() => setGameState('leaderboard'), []);
   const handleShowPrivacy = useCallback(() => setGameState('privacy'), []);
@@ -154,14 +234,27 @@ const App: React.FC = () => {
     clearTimer();
     setIsGuessingInProgress(true);
 
-    const correctYear = presidents[currentRound].termStart;
-    const timedOut = guessedYear === 0;
-    const isCorrect = !timedOut && Math.abs(guessedYear - correctYear) <= YEAR_TOLERANCE;
+    const currentPres = presidents[currentRound];
+    const correctYear = currentPres.termStart;
+    const timedOut = guessedYear === 0 || Number.isNaN(guessedYear);
+    const isCorrect = !timedOut && Math.abs(guessedYear - correctYear) <= activeEraConfig.yearTolerance;
+    const remainingTime = timeLeftRef.current;
 
     if (timedOut) {
       soundService.playIncorrectSound();
-      setTotalTimeLeft(prev => prev + timeLeftRef.current);
-      setLastGuess({ type: 'year', isCorrect: false, guessedYear, correctYear, timedOut });
+      const guessObj: AnyLastGuess = { type: 'year', isCorrect: false, guessedYear: 0, correctYear, timedOut: true };
+      setTotalTimeLeft(prev => prev + remainingTime);
+      setLastGuess(guessObj);
+      setRoundHistory(prev => [
+        ...prev,
+        {
+          roundNumber: currentRound + 1,
+          president: currentPres,
+          targetPresident: currentPres,
+          guess: guessObj,
+          timeRemaining: remainingTime,
+        },
+      ]);
       setGameState('feedback');
       setIsGuessingInProgress(false);
       return;
@@ -179,76 +272,68 @@ const App: React.FC = () => {
         setScore(prevScore => prevScore + 1);
         setShowConfetti(true);
       }
-      setTotalTimeLeft(prev => prev + timeLeftRef.current);
-      setLastGuess({ type: 'year', isCorrect, guessedYear, correctYear, timedOut });
+      const guessObj: AnyLastGuess = { type: 'year', isCorrect, guessedYear, correctYear, timedOut: false };
+      setTotalTimeLeft(prev => prev + remainingTime);
+      setLastGuess(guessObj);
+      setRoundHistory(prev => [
+        ...prev,
+        {
+          roundNumber: currentRound + 1,
+          president: currentPres,
+          targetPresident: currentPres,
+          guess: guessObj,
+          timeRemaining: remainingTime,
+        },
+      ]);
       setGameState('feedback');
       setIsGuessingInProgress(false);
       setGuessFeedback(null);
     }, 1200);
-  }, [isGuessingInProgress, presidents, currentRound, clearTimer]);
+  }, [isGuessingInProgress, presidents, currentRound, clearTimer, activeEraConfig.yearTolerance]);
 
   const handlePresidentGuess = useCallback((guessedPresidentId: number) => {
     if (isGuessingInProgress || !presidents[currentRound]) return;
     clearTimer();
     setIsGuessingInProgress(true);
-    
-    const currentPresidentInFullList = allPresidentsData.findIndex(m => m.id === presidents[currentRound].id);
+
+    const currentPres = presidents[currentRound];
+    const currentPresidentInFullList = allPresidentsData.findIndex(m => m.id === currentPres.id);
     const correctSuccessor = allPresidentsData[currentPresidentInFullList + 1];
-    if (!correctSuccessor) { // Should not happen with current game logic, but a good safeguard
-        setIsGuessingInProgress(false);
-        return;
+    if (!correctSuccessor) {
+      setIsGuessingInProgress(false);
+      return;
     }
     const correctPresidentId = correctSuccessor.id;
     const timedOut = guessedPresidentId === 0;
     const isCorrect = !timedOut && guessedPresidentId === correctPresidentId;
+    const remainingTime = timeLeftRef.current;
 
     if (timedOut) {
-        soundService.playIncorrectSound();
-        setTotalTimeLeft(prev => prev + timeLeftRef.current);
-        setLastGuess({ type: 'president', isCorrect: false, guessedPresidentId, correctPresidentId, timedOut });
-        setGameState('feedback');
-        setIsGuessingInProgress(false);
-        return;
-    }
-    
-    setGuessFeedback({ type: 'president', value: guessedPresidentId, isCorrect });
-    if (isCorrect) {
-      soundService.playCorrectSound();
-    } else {
       soundService.playIncorrectSound();
-    }
-
-    setTimeout(() => {
-        if (isCorrect) {
-          setScore(prevScore => prevScore + 1);
-          setShowConfetti(true);
-        }
-        setTotalTimeLeft(prev => prev + timeLeftRef.current);
-        setLastGuess({ type: 'president', isCorrect, guessedPresidentId, correctPresidentId, timedOut });
-        setGameState('feedback');
-        setIsGuessingInProgress(false);
-        setGuessFeedback(null);
-    }, 1200);
-  }, [isGuessingInProgress, presidents, currentRound, clearTimer, allPresidentsData]);
-
-  const handleFactGuess = useCallback((guessedPresidentId: number) => {
-    if (isGuessingInProgress || !presidents[currentRound]) return;
-    clearTimer();
-    setIsGuessingInProgress(true);
-    
-    const correctPresidentId = presidents[currentRound].id;
-    const timedOut = guessedPresidentId === 0;
-    const isCorrect = !timedOut && guessedPresidentId === correctPresidentId;
-    
-    if (timedOut) {
-      soundService.playIncorrectSound();
-      setTotalTimeLeft(prev => prev + timeLeftRef.current);
-      setLastGuess({ type: 'fact', isCorrect: false, guessedPresidentId, correctPresidentId, timedOut: true });
+      const guessObj: AnyLastGuess = {
+        type: 'president',
+        isCorrect: false,
+        guessedPresidentId,
+        correctPresidentId,
+        timedOut: true,
+      };
+      setTotalTimeLeft(prev => prev + remainingTime);
+      setLastGuess(guessObj);
+      setRoundHistory(prev => [
+        ...prev,
+        {
+          roundNumber: currentRound + 1,
+          president: currentPres,
+          targetPresident: correctSuccessor,
+          guess: guessObj,
+          timeRemaining: remainingTime,
+        },
+      ]);
       setGameState('feedback');
       setIsGuessingInProgress(false);
       return;
     }
-    
+
     setGuessFeedback({ type: 'president', value: guessedPresidentId, isCorrect });
     if (isCorrect) {
       soundService.playCorrectSound();
@@ -261,29 +346,121 @@ const App: React.FC = () => {
         setScore(prevScore => prevScore + 1);
         setShowConfetti(true);
       }
-      setTotalTimeLeft(prev => prev + timeLeftRef.current);
-      setLastGuess({ type: 'fact', isCorrect, guessedPresidentId, correctPresidentId, timedOut });
+      const guessObj: AnyLastGuess = {
+        type: 'president',
+        isCorrect,
+        guessedPresidentId,
+        correctPresidentId,
+        timedOut: false,
+      };
+      setTotalTimeLeft(prev => prev + remainingTime);
+      setLastGuess(guessObj);
+      setRoundHistory(prev => [
+        ...prev,
+        {
+          roundNumber: currentRound + 1,
+          president: currentPres,
+          targetPresident: correctSuccessor,
+          guess: guessObj,
+          timeRemaining: remainingTime,
+        },
+      ]);
+      setGameState('feedback');
+      setIsGuessingInProgress(false);
+      setGuessFeedback(null);
+    }, 1200);
+  }, [isGuessingInProgress, presidents, currentRound, clearTimer, allPresidentsData]);
+
+  const handleFactGuess = useCallback((guessedPresidentId: number) => {
+    if (isGuessingInProgress || !presidents[currentRound]) return;
+    clearTimer();
+    setIsGuessingInProgress(true);
+
+    const currentPres = presidents[currentRound];
+    const correctPresidentId = currentPres.id;
+    const timedOut = guessedPresidentId === 0;
+    const isCorrect = !timedOut && guessedPresidentId === correctPresidentId;
+    const remainingTime = timeLeftRef.current;
+
+    if (timedOut) {
+      soundService.playIncorrectSound();
+      const guessObj: AnyLastGuess = {
+        type: 'fact',
+        isCorrect: false,
+        guessedPresidentId,
+        correctPresidentId,
+        timedOut: true,
+      };
+      setTotalTimeLeft(prev => prev + remainingTime);
+      setLastGuess(guessObj);
+      setRoundHistory(prev => [
+        ...prev,
+        {
+          roundNumber: currentRound + 1,
+          president: currentPres,
+          targetPresident: currentPres,
+          guess: guessObj,
+          timeRemaining: remainingTime,
+        },
+      ]);
+      setGameState('feedback');
+      setIsGuessingInProgress(false);
+      return;
+    }
+
+    setGuessFeedback({ type: 'president', value: guessedPresidentId, isCorrect });
+    if (isCorrect) {
+      soundService.playCorrectSound();
+    } else {
+      soundService.playIncorrectSound();
+    }
+
+    setTimeout(() => {
+      if (isCorrect) {
+        setScore(prevScore => prevScore + 1);
+        setShowConfetti(true);
+      }
+      const guessObj: AnyLastGuess = {
+        type: 'fact',
+        isCorrect,
+        guessedPresidentId,
+        correctPresidentId,
+        timedOut: false,
+      };
+      setTotalTimeLeft(prev => prev + remainingTime);
+      setLastGuess(guessObj);
+      setRoundHistory(prev => [
+        ...prev,
+        {
+          roundNumber: currentRound + 1,
+          president: currentPres,
+          targetPresident: currentPres,
+          guess: guessObj,
+          timeRemaining: remainingTime,
+        },
+      ]);
       setGameState('feedback');
       setIsGuessingInProgress(false);
       setGuessFeedback(null);
     }, 1200);
   }, [isGuessingInProgress, presidents, currentRound, clearTimer]);
-  
+
   useEffect(() => {
+    const roundDuration = activeEraConfig.roundDurationSeconds;
     if (gameState === 'playing' && !isAdmin) {
-      setTimeLeft(ROUND_DURATION_SECONDS);
-      soundService.updateTimerSound(ROUND_DURATION_SECONDS);
+      setTimeLeft(roundDuration);
+      soundService.updateTimerSound(roundDuration, roundDuration);
       timerIdRef.current = window.setInterval(() => {
         setTimeLeft(prev => {
           if (prev <= 1) {
-            soundService.updateTimerSound(0);
-            if(gameMode === 'year') handleYearGuess(0);
+            soundService.updateTimerSound(0, roundDuration);
+            if (gameMode === 'year') handleYearGuess(0);
             else if (gameMode === 'president') handlePresidentGuess(0);
             else handleFactGuess(0);
             return 0;
           }
           const nextVal = prev - 1;
-          soundService.updateTimerSound(nextVal);
+          soundService.updateTimerSound(nextVal, roundDuration);
           return nextVal;
         });
       }, 1000);
@@ -295,34 +472,69 @@ const App: React.FC = () => {
       clearTimer();
       soundService.stopTimerSound();
     };
-  }, [gameState, currentRound, isAdmin, gameMode, handleYearGuess, handlePresidentGuess, handleFactGuess, clearTimer]);
+  }, [
+    gameState,
+    currentRound,
+    isAdmin,
+    gameMode,
+    activeEraConfig.roundDurationSeconds,
+    handleYearGuess,
+    handlePresidentGuess,
+    handleFactGuess,
+    clearTimer,
+  ]);
 
   const nextRound = useCallback(() => {
     setShowConfetti(false);
-    if (currentRound + 1 < ROUNDS_PER_GAME) {
+    if (currentRound + 1 < totalRounds) {
       setCurrentRound(prev => prev + 1);
       setLastGuess(null);
       setTypedYear('');
       setGameState('playing');
     } else {
+      if (!hasRecordedCurrentGameRef.current) {
+        hasRecordedCurrentGameRef.current = true;
+        const { progress: nextProgress, summary } = recordCompletedGame({
+          gameMode,
+          eraId: selectedEra,
+          rounds: roundHistory,
+          score,
+          totalTimeLeft,
+        });
+        setProgress(nextProgress);
+        setGameOutcomeSummary(summary);
+      }
       setGameState('end');
     }
-  }, [currentRound]);
+  }, [currentRound, totalRounds, gameMode, selectedEra, roundHistory, score, totalTimeLeft]);
 
   const saveHighScore = useCallback(async (name: string) => {
+    const cleanName = name.trim().slice(0, 20);
+    if (!cleanName) {
+      throw new Error('Player name is required');
+    }
+    const clampedScore = Math.max(0, Math.min(ROUNDS_PER_GAME, Math.round(score)));
+    const clampedTimeLeft = Math.max(
+      0,
+      Math.min(ROUNDS_PER_GAME * ROUND_DURATION_SECONDS, Math.round(totalTimeLeft))
+    );
+
+    if (!db) {
+      setGameState('leaderboard');
+      return;
+    }
+
     try {
-      if (db) await addDoc(collection(db, 'leaderboard'), {
-        name: name.slice(0, 20),
-        score,
-        total_time_left: totalTimeLeft,
+      await addDoc(collection(db, 'leaderboard'), {
+        name: cleanName,
+        score: clampedScore,
+        total_time_left: clampedTimeLeft,
         game_mode: gameMode,
         created_at: serverTimestamp()
       });
       setGameState('leaderboard');
     } catch (err) {
-      console.error('Error saving score:', err);
-      // Fallback or error message for user
-      setGameState('leaderboard');
+      handleFirestoreError(err, OperationType.CREATE, 'leaderboard');
     }
   }, [score, totalTimeLeft, gameMode]);
 
@@ -332,13 +544,22 @@ const App: React.FC = () => {
     return HISTORICAL_PERIODS.find(p => currentPresident.termStart >= p.start && currentPresident.termStart < p.end) || null;
   }, [currentPresident]);
 
+  const incorrectCount = useMemo(
+    () => roundHistory.filter(r => !r.guess.isCorrect).length,
+    [roundHistory]
+  );
+
   const renderGameScreen = () => {
     switch (gameState) {
       case 'start':
         return (
           <StartScreen 
             onStart={startGame} 
-            presidents={allPresidentsData} 
+            presidents={allPresidentsData}
+            selectedEra={selectedEra}
+            onSelectEra={setSelectedEra}
+            progress={progress}
+            onResetProgress={handleResetProgress}
             onShowInstructions={() => setIsInstructionsOpen(true)} 
             onReview={() => setGameState('review')} 
             onShowPrivacy={handleShowPrivacy} 
@@ -353,11 +574,27 @@ const App: React.FC = () => {
       case 'terms':
         return <TermsOfService onBack={handleBackToStart} />;
       case 'leaderboard':
-        return <Leaderboard onBack={handleBackToStart} />;
+        return <Leaderboard onBack={handleBackToStart} isMuted={isSoundMuted} onToggleMute={toggleSoundMute} />;
       case 'review':
         return <ReviewScreen presidents={allPresidentsData} onBack={handleBackToStart} />;
       case 'end':
-        return <EndScreen score={score} totalTimeLeft={totalTimeLeft} gameMode={gameMode} onRestart={handleBackToStart} onSaveScore={saveHighScore} />;
+        return (
+          <EndScreen
+            score={score}
+            totalRounds={totalRounds}
+            totalTimeLeft={totalTimeLeft}
+            gameMode={gameMode}
+            selectedEra={selectedEra}
+            rounds={roundHistory}
+            allPresidents={allPresidentsData}
+            outcomeSummary={gameOutcomeSummary}
+            onPlayAgain={() => startGame(gameMode, selectedEra)}
+            onRestart={handleBackToStart}
+            onSaveScore={saveHighScore}
+            onLearnMore={handleOpenLearnMore}
+            onShowCareer={handleOpenCareerTree}
+          />
+        );
       case 'playing':
       case 'feedback':
         if (!currentPresident) return null;
@@ -367,10 +604,11 @@ const App: React.FC = () => {
           }`}>
             <Scoreboard 
               score={score} 
-              incorrect={currentRound - score} 
+              incorrect={incorrectCount} 
               round={currentRound + 1} 
-              totalRounds={ROUNDS_PER_GAME} 
-              timeLeft={timeLeft} 
+              totalRounds={totalRounds} 
+              timeLeft={timeLeft}
+              roundDuration={activeEraConfig.roundDurationSeconds}
               isAdmin={isAdmin}
               isMuted={isSoundMuted}
               onToggleMute={toggleSoundMute}
@@ -401,32 +639,8 @@ const App: React.FC = () => {
                     lastGuess={lastGuess} 
                     onNext={nextRound} 
                     president={currentPresident} 
-                    onLearnMore={async (p) => {
-                      setIsRagModalOpen(true);
-                      setIsRagLoading(true);
-                      setRagContent({ title: p.name, text: '', imageUrl: p.imageUrl, presidentId: p.id });
-                      try {
-                        const targetLangName = language === 'fr' ? 'French' : language === 'es' ? 'Spanish' : language === 'ja' ? 'Japanese' : language === 'zh' ? 'Chinese' : language === 'ar' ? 'Arabic' : language === 'hi' ? 'Hindi' : 'English';
-                        const langPrompt = language !== 'en' ? ` Write the entire response in ${targetLangName}.` : '';
-                        const res = await fetch('/api/generate', {
-                          method: 'POST',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({
-                            model: "gemini-3.1-flash-lite",
-                            contents: `Tell me a brief history about US President ${p.name}. Focus on key events and legacy.${langPrompt}`,
-                            config: { tools: [{googleSearch: {}}] }
-                          })
-                        });
-                        const response = await res.json();
-                        if (response.error) throw new Error(response.error);
-                        setRagContent({ title: p.name, text: response.text, imageUrl: p.imageUrl, presidentId: p.id });
-                      } catch (e) { setRagContent({ title: p.name, text: t('rag.error'), imageUrl: p.imageUrl, presidentId: p.id }); }
-                      finally { setIsRagLoading(false); }
-                    }} 
-                    onShowCareer={(p) => {
-                      setSelectedCareerPresident(p);
-                      setIsCareerTreeOpen(true);
-                    }}
+                    onLearnMore={handleOpenLearnMore} 
+                    onShowCareer={handleOpenCareerTree}
                     allPresidents={allPresidentsData} 
                     onStop={handleBackToStart} 
                   />
@@ -434,10 +648,43 @@ const App: React.FC = () => {
                    <>
                     {gameMode === 'year' && (
                        <div className="p-2.5 sm:p-3.5 bg-slate-800/50 rounded-xl sm:rounded-2xl border border-slate-700/50 shadow-md">
-                        <p className="text-xs sm:text-sm text-slate-300 font-light mb-1.5 sm:mb-2 text-center">{t('game.placePresident', { name: currentPresident.name })}</p>
-                        <form onSubmit={(e) => { e.preventDefault(); handleYearGuess(parseInt(typedYear, 10)); }} className="flex flex-row items-center gap-2 w-full">
-                            <input type="number" value={typedYear} onChange={(e) => setTypedYear(e.target.value)} placeholder={t('game.year')} className="bg-slate-700/50 border border-slate-600 rounded-lg px-3 py-1.5 text-white w-full text-center text-sm sm:text-base" disabled={isGuessingInProgress} />
-                            <button type="submit" className="w-auto px-4 sm:px-5 py-1.5 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 text-sm sm:text-base whitespace-nowrap" disabled={isGuessingInProgress}>{t('game.submit')}</button>
+                        <p className="text-xs sm:text-sm text-slate-300 font-light mb-1 text-center">
+                          {t('game.placePresident', { name: currentPresident.name })}
+                        </p>
+                        <p className="text-[11px] text-slate-400 text-center mb-2 tabular-nums">
+                          <span className={activeEraConfig.accentColor}>{t(activeEraConfig.labelKey)}</span>
+                          <span className="mx-1.5 text-slate-600" aria-hidden="true">·</span>
+                          <span>
+                            {activeEraConfig.yearTolerance === 0
+                              ? t('era.exactYear')
+                              : t('era.toleranceYears', { years: activeEraConfig.yearTolerance })}
+                          </span>
+                        </p>
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            const parsed = parseInt(typedYear, 10);
+                            if (!Number.isNaN(parsed)) handleYearGuess(parsed);
+                          }}
+                          className="flex flex-row items-center gap-2 w-full"
+                        >
+                            <input
+                              type="number"
+                              min={activeEraConfig.timelineStart}
+                              max={activeEraConfig.timelineEnd}
+                              value={typedYear}
+                              onChange={(e) => setTypedYear(e.target.value)}
+                              placeholder={t('game.year')}
+                              className="bg-slate-700/50 border border-slate-600 rounded-lg px-3 py-1.5 text-white w-full text-center text-sm sm:text-base tabular-nums"
+                              disabled={isGuessingInProgress}
+                            />
+                            <button
+                              type="submit"
+                              className="w-auto px-4 sm:px-5 py-1.5 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 text-sm sm:text-base whitespace-nowrap disabled:opacity-50"
+                              disabled={isGuessingInProgress || !typedYear.trim()}
+                            >
+                              {t('game.submit')}
+                            </button>
                         </form>
                        </div>
                     )}
@@ -448,7 +695,13 @@ const App: React.FC = () => {
                        </div>
                     )}
                     {gameMode === 'fact' && (
-                      <FactGuesser correctPresident={currentPresident} allPresidents={allPresidentsData} onSubmit={handleFactGuess} disabled={isGuessingInProgress} guessFeedback={guessFeedback?.type === 'president' ? { ...guessFeedback, type: 'president' as const } : null} />
+                      <FactGuesser
+                        correctPresident={currentPresident}
+                        allPresidents={eraPresidents}
+                        onSubmit={handleFactGuess}
+                        disabled={isGuessingInProgress}
+                        guessFeedback={guessFeedback?.type === 'president' ? { ...guessFeedback, type: 'president' as const } : null}
+                      />
                     )}
                    </>
                 )}
@@ -456,7 +709,17 @@ const App: React.FC = () => {
             </div>
             {gameMode === 'year' && (
               <div className="w-full mt-2 sm:mt-3">
-                 <Timeline onGuess={handleYearGuess} disabled={gameState === 'feedback' || isGuessingInProgress} lastGuess={lastGuess?.type === 'year' ? lastGuess : null} allPresidents={presidents} guessFeedback={guessFeedback?.type === 'year' ? { ...guessFeedback, type: 'year' as const } : null} />
+                 <Timeline
+                   onGuess={handleYearGuess}
+                   disabled={gameState === 'feedback' || isGuessingInProgress}
+                   lastGuess={lastGuess?.type === 'year' ? lastGuess : null}
+                   allPresidents={presidents}
+                   guessFeedback={guessFeedback?.type === 'year' ? { ...guessFeedback, type: 'year' as const } : null}
+                   timelineStart={activeEraConfig.timelineStart}
+                   timelineEnd={activeEraConfig.timelineEnd}
+                   tickStep={activeEraConfig.timelineTickStep}
+                   yearTolerance={activeEraConfig.yearTolerance}
+                 />
               </div>
             )}
           </div>

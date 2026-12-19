@@ -88,9 +88,20 @@ export const CareerTreeModal: React.FC<CareerTreeModalProps> = ({
     return careerProfile.treeNodes.filter(node => node.category === selectedCategory);
   }, [careerProfile, selectedCategory]);
 
+  const presidentIds = useMemo(() => {
+    const ids = allPresidents.length > 0
+      ? allPresidents.map(p => p.id)
+      : Object.keys(presidentsCareerData).map(Number);
+    return ids.filter(id => Boolean(presidentsCareerData[id])).sort((a, b) => a - b);
+  }, [allPresidents]);
+
+  const currentIndex = presidentIds.indexOf(currentId);
+  const hasPrev = currentIndex > 0;
+  const hasNext = currentIndex >= 0 && currentIndex < presidentIds.length - 1;
+
   const handlePrev = () => {
-    if (currentId > 1) {
-      const prevId = currentId - 1;
+    if (hasPrev) {
+      const prevId = presidentIds[currentIndex - 1];
       setCurrentId(prevId);
       const prevPres = allPresidents.find(p => p.id === prevId);
       if (prevPres && onSelectPresident) onSelectPresident(prevPres);
@@ -98,8 +109,8 @@ export const CareerTreeModal: React.FC<CareerTreeModalProps> = ({
   };
 
   const handleNext = () => {
-    if (currentId < 46) {
-      const nextId = currentId + 1;
+    if (hasNext) {
+      const nextId = presidentIds[currentIndex + 1];
       setCurrentId(nextId);
       const nextPres = allPresidents.find(p => p.id === nextId);
       if (nextPres && onSelectPresident) onSelectPresident(nextPres);
@@ -183,12 +194,12 @@ export const CareerTreeModal: React.FC<CareerTreeModalProps> = ({
             <div className="flex items-center bg-slate-800 rounded-lg p-0.5 border border-slate-700">
               <button
                 onClick={handlePrev}
-                disabled={currentId <= 1}
+                disabled={!hasPrev}
                 className="p-1.5 text-slate-300 hover:text-white hover:bg-slate-700 rounded disabled:opacity-30 disabled:hover:bg-transparent"
                 title={t('career.prevPresident')}
                 aria-label={t('career.prevPresident')}
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-4 h-4 rtl:rotate-180" />
               </button>
 
               <select
@@ -214,12 +225,12 @@ export const CareerTreeModal: React.FC<CareerTreeModalProps> = ({
 
               <button
                 onClick={handleNext}
-                disabled={currentId >= 46}
+                disabled={!hasNext}
                 className="p-1.5 text-slate-300 hover:text-white hover:bg-slate-700 rounded disabled:opacity-30 disabled:hover:bg-transparent"
                 title={t('career.nextPresident')}
                 aria-label={t('career.nextPresident')}
               >
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="w-4 h-4 rtl:rotate-180" />
               </button>
             </div>
 
@@ -333,7 +344,7 @@ export const CareerTreeModal: React.FC<CareerTreeModalProps> = ({
           {viewMode === 'tree' ? (
             /* TREE STRUCTURE VIEW */
             <div className="max-w-3xl mx-auto py-2">
-              <div className="relative pl-6 sm:pl-10 space-y-6 before:absolute before:left-3 sm:before:left-5 before:top-4 before:bottom-4 before:w-0.5 before:bg-gradient-to-b before:from-blue-500 before:via-purple-500 before:to-amber-400">
+              <div className="relative ps-6 sm:ps-10 space-y-6 before:absolute before:start-3 sm:before:start-5 before:top-4 before:bottom-4 before:w-0.5 before:bg-gradient-to-b before:from-blue-500 before:via-purple-500 before:to-amber-400">
                 {filteredNodes.map((node: CareerNode) => {
                   const config = careerCategoryConfig[node.category];
                   const isPresidency = node.category === 'presidency';
@@ -342,7 +353,7 @@ export const CareerTreeModal: React.FC<CareerTreeModalProps> = ({
                     <div key={node.id} className="relative group">
                       {/* Node Bullet / Marker */}
                       <div
-                        className={`absolute -left-6 sm:-left-10 top-3 w-6 h-6 sm:w-8 sm:h-8 rounded-full border-2 flex items-center justify-center transition-transform duration-300 group-hover:scale-110 shadow-lg ${
+                        className={`absolute -start-6 sm:-start-10 top-3 w-6 h-6 sm:w-8 sm:h-8 rounded-full border-2 flex items-center justify-center transition-transform duration-300 group-hover:scale-110 shadow-lg ${
                           isPresidency
                             ? 'bg-amber-500 border-yellow-200 text-slate-950 ring-4 ring-amber-500/30'
                             : node.highlight
@@ -471,19 +482,19 @@ export const CareerTreeModal: React.FC<CareerTreeModalProps> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={handlePrev}
-              disabled={currentId <= 1}
+              disabled={!hasPrev}
               className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition-colors disabled:opacity-30 flex items-center gap-1"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-4 h-4 rtl:rotate-180" />
               <span>{t('career.previous')}</span>
             </button>
             <button
               onClick={handleNext}
-              disabled={currentId >= 46}
+              disabled={!hasNext}
               className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition-colors disabled:opacity-30 flex items-center gap-1"
             >
               <span>{t('career.next')}</span>
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="w-4 h-4 rtl:rotate-180" />
             </button>
             <button
               onClick={onClose}

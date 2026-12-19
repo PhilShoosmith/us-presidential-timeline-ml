@@ -4,7 +4,8 @@ import ReviewCard from './ReviewCard';
 import RAGModal from './RAGModal';
 import { HISTORICAL_PERIODS } from '../constants';
 import { Rewind, FastForward, Play, Pause, RotateCcw } from 'lucide-react';
-import { useLanguage } from '../contexts/LanguageContext';
+import { useLanguage, Language } from '../contexts/LanguageContext';
+import { fetchPresidentOverview } from '../services/overviewService';
 
 interface ReviewScreenProps {
   presidents: President[];
@@ -166,7 +167,7 @@ const ReviewScreen: React.FC<ReviewScreenProps> = ({ presidents, onBack }) => {
 
   const [isRagModalOpen, setIsRagModalOpen] = useState<boolean>(false);
   const [ragDefaultTab, setRagDefaultTab] = useState<'career' | 'overview'>('career');
-  const [ragContent, setRagContent] = useState<{ title: string; text: string; imageUrl?: string; presidentId?: number; } | null>(null);
+  const [ragContent, setRagContent] = useState<{ title: string; text: string; imageUrl?: string; presidentId?: number; language?: Language } | null>(null);
   const [ragSources, setRagSources] = useState<GroundingSource[]>([]);
   const [isRagLoading, setIsRagLoading] = useState<boolean>(false);
   
@@ -197,17 +198,18 @@ const ReviewScreen: React.FC<ReviewScreenProps> = ({ presidents, onBack }) => {
         ? p.termStart >= periodData.start && p.termStart < periodData.end
         : true;
       
+      const effectiveTermEnd = p.termEnd ?? new Date().getFullYear();
       const startYearMatch = !isNaN(startYear)
-        ? p.termStart >= startYear
+        ? effectiveTermEnd >= startYear
         : true;
       
       const endYearMatch = !isNaN(endYear)
-        ? (p.termEnd ? p.termEnd >= startYear : true) && p.termStart <= endYear // Check if term intersects range
+        ? p.termStart <= endYear
         : true;
 
       return nameMatch && periodMatch && startYearMatch && endYearMatch;
     });
-  }, [presidents, areFiltersActive, nameQuery, startYearQuery, endYearQuery, periodQuery]);
+  }, [presidents, areFiltersActive, nameQuery, startYearQuery, endYearQuery, periodQuery, getPresidentTranslation]);
 
   const handleApplyFilters = (filters: { name: string; startYear: string; endYear: string; period: string }) => {
     setNameQuery(filters.name);
@@ -228,54 +230,27 @@ const ReviewScreen: React.FC<ReviewScreenProps> = ({ presidents, onBack }) => {
     setRagDefaultTab(initialTab);
     setIsRagModalOpen(true);
     setIsRagLoading(true);
-    setRagContent({ title: president.name, text: '', imageUrl: president.imageUrl, presidentId: president.id });
+    setRagContent({ title: president.name, text: '', imageUrl: president.imageUrl, presidentId: president.id, language });
     setRagSources([]);
 
     try {
-      const targetLangName = language === 'fr' ? 'French' : language === 'es' ? 'Spanish' : language === 'ja' ? 'Japanese' : language === 'zh' ? 'Chinese' : language === 'ar' ? 'Arabic' : language === 'hi' ? 'Hindi' : 'English';
-      const langPrompt = language !== 'en' ? ` Write the entire response in ${targetLangName}.` : '';
-      const res = await fetch('/api/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: "gemini-3.1-flash-lite",
-          contents: `Tell me a brief history about the US President ${president.name}, written in an engaging and accessible tone. Focus on their rise to power, key events during their presidency, and their legacy. Keep it concise, around 3-4 paragraphs.${langPrompt}`,
-        })
+      const result = await fetchPresidentOverview({
+        presidentId: president.id,
+        presidentName: president.name,
+        language,
+        useGoogleSearch: false,
+        detailedPrompt: true,
       });
-      
-      let response;
-      if (!res.ok) {
-        const errText = await res.text();
-        throw new Error(`HTTP ${res.status}: ${errText.substring(0, 100)}...`);
-      } else {
-        const rawText = await res.text();
-        try {
-          response = JSON.parse(rawText);
-        } catch (e: any) {
-          throw new Error(`Failed to parse JSON (Status: ${res.status}): ${rawText.substring(0, 200)}...`);
-        }
-      }
-      
-      if (response.error) {
-        throw new Error(response.error);
-      }
 
-      setRagContent({ title: president.name, text: response.text, imageUrl: president.imageUrl, presidentId: president.id });
-      const groundingChunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks;
-      const sources = (groundingChunks as any[] || [])
-        .map(chunk => chunk.web)
-        .filter((web): web is GroundingSource => !!(web?.uri && web.title));
-      
-      const uniqueSources = Array.from(new Map(sources.map(item => [item.uri, item])).values());
-      setRagSources(uniqueSources);
-
+      setRagContent({ title: president.name, text: result.text, imageUrl: president.imageUrl, presidentId: president.id, language: result.language });
+      setRagSources(result.sources);
     } catch (error: any) {
       console.error("Error fetching data from Gemini API", error);
-      setRagContent({ title: president.name, text: t('rag.errorDetailed') + " " + (error?.message || String(error)), imageUrl: president.imageUrl });
+      setRagContent({ title: president.name, text: t('rag.errorDetailed'), imageUrl: president.imageUrl, presidentId: president.id, language });
     } finally {
       setIsRagLoading(false);
     }
-  }, []);
+  }, [language, t]);
 
   const handleFastForward = () => {
     if (isReversed) {
@@ -309,23 +284,23 @@ const ReviewScreen: React.FC<ReviewScreenProps> = ({ presidents, onBack }) => {
     <div className="w-full h-screen flex flex-col items-center justify-start pt-24 relative overflow-hidden bg-slate-900">
       <div className="absolute top-0 left-0 right-0 p-4 bg-slate-900/70 backdrop-blur-md z-20 border-b border-slate-700">
         <div className="relative flex justify-center items-center w-full">
-          <div className="absolute left-0">
+          <div className="absolute start-0">
             <button
               onClick={onBack}
               className="px-3 md:px-6 py-2 bg-slate-700 text-white font-semibold rounded-lg hover:bg-slate-600 transform hover:scale-105 transition-all duration-300 ease-in-out shadow-lg focus:outline-none focus:ring-4 focus:ring-slate-500/50 flex items-center justify-center gap-2"
-              aria-label="Back to Menu"
+              aria-label={t('review.back')}
             >
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
               </svg>
               <span className="hidden md:inline">{t('review.back')}</span>
             </button>
           </div>
-          <div className="absolute right-0">
+          <div className="absolute end-0">
             <button
                 onClick={() => setIsSearchPopupOpen(true)}
                 className="px-3 md:px-6 py-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transform hover:scale-105 transition-all duration-300 ease-in-out shadow-lg focus:outline-none focus:ring-4 focus:ring-blue-500/50 flex items-center justify-center gap-2"
-                aria-label="Open search and filter options"
+                aria-label={t('review.searchAndFilter')}
             >
                 <svg className="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                     <path fillRule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clipRule="evenodd" />

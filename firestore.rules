@@ -1,12 +1,49 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /leaderboard/{docId} {
-      allow read, create: if true;
-      allow update, delete: if false;
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
     }
-    match /leaderboard/{docId}/{document=**} {
-      allow read, create: if true;
+
+    // Shared validation primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isValidGameMode(mode) {
+      return mode is string && mode in ['fact', 'year', 'president'];
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll(['name', 'score', 'total_time_left', 'game_mode', 'created_at']) &&
+        data.keys().hasOnly(['name', 'score', 'total_time_left', 'game_mode', 'created_at']) &&
+        data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 20 &&
+        data.name.trim().size() >= 1 &&
+        data.score is int &&
+        data.score >= 0 &&
+        data.score <= 10 &&
+        data.total_time_left is int &&
+        data.total_time_left >= 0 &&
+        data.total_time_left <= 300 &&
+        isValidGameMode(data.game_mode) &&
+        data.created_at is timestamp &&
+        data.created_at == request.time;
+    }
+
+    // Public Hall of Fame leaderboard
+    match /leaderboard/{entryId} {
+      allow get: if isValidId(entryId) && resource.data.game_mode in ['fact', 'year', 'president'];
+      allow list: if resource.data.game_mode in ['fact', 'year', 'president'];
+      allow create: if isValidId(entryId) && isValidLeaderboardEntry(incoming());
       allow update, delete: if false;
     }
   }

@@ -13,15 +13,26 @@ interface FactGuesserProps {
 const FactGuesser: React.FC<FactGuesserProps> = ({ correctPresident, allPresidents, onSubmit, disabled, guessFeedback }) => {
   const { t, getPresidentTranslation } = useLanguage();
   const options = useMemo(() => {
-    // Get 3 other random presidents as distractors
-    const distractors = allPresidents
-      .filter(p => p.id !== correctPresident.id)
-      .sort(() => 0.5 - Math.random())
-      .slice(0, 3);
-    
-    // Combine and shuffle
-    const choices = [...distractors, correctPresident].sort(() => 0.5 - Math.random());
-    return choices;
+    const shuffle = <T,>(arr: T[]): T[] => {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    };
+
+    // Draw 3 unique-name distractors from the era-adapted pool
+    const seenNames = new Set<string>([correctPresident.name]);
+    const eligibleDistractors: President[] = [];
+    for (const candidate of shuffle(allPresidents)) {
+      if (candidate.id === correctPresident.id || seenNames.has(candidate.name)) continue;
+      seenNames.add(candidate.name);
+      eligibleDistractors.push(candidate);
+      if (eligibleDistractors.length === 3) break;
+    }
+
+    return shuffle([...eligibleDistractors, correctPresident]);
   }, [correctPresident, allPresidents]);
 
   const getButtonClass = (presidentId: number) => {

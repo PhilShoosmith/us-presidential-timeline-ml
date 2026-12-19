@@ -157,10 +157,10 @@ const Feedback: React.FC<FeedbackProps> = ({ lastGuess, onNext, president, onLea
           <button
             onClick={() => onShowCareer(president)}
             className="w-full sm:w-auto px-4 sm:px-6 py-1.5 sm:py-2 bg-purple-600 text-white font-semibold rounded-lg hover:bg-purple-700 transform hover:scale-105 transition-all duration-300 ease-in-out shadow-lg focus:outline-none focus:ring-4 focus:ring-purple-500/50 flex items-center justify-center gap-1.5 sm:gap-2 text-xs sm:text-base"
-            aria-label={`View Career Tree for ${president.name}`}
+            aria-label={`${t('review.careerTree')} - ${president.name}`}
           >
             <GitBranch className="w-4 h-4 sm:w-5 sm:h-5" />
-            Career Tree
+            {t('review.careerTree')}
           </button>
         )}
         <button

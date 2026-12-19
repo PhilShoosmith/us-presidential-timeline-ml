@@ -181,23 +181,23 @@ class SoundService {
    * Starts or updates the tension soundbed that eventuates the timer progressing to zero.
    * As secondsLeft goes from 30 down to 0, pitch, filter cutoff, and rhythm intensify.
    */
-  public updateTimerSound(secondsLeft: number) {
+  public updateTimerSound(secondsLeft: number, totalDuration: number = 30) {
     if (this.isMuted) return;
     const ctx = this.initContext();
     if (!ctx) return;
 
     // Start background tension drone if not already active
     if (!this.isTimerSoundRunning) {
-      this.startTensionDrone(secondsLeft);
+      this.startTensionDrone(secondsLeft, totalDuration);
     } else {
-      this.modulateTensionDrone(secondsLeft);
+      this.modulateTensionDrone(secondsLeft, totalDuration);
     }
 
     // Play per-second rhythmic pulse / tick / urgent ping
     this.playTimerTick(secondsLeft);
   }
 
-  private startTensionDrone(secondsLeft: number) {
+  private startTensionDrone(secondsLeft: number, totalDuration: number = 30) {
     const ctx = this.initContext();
     if (!ctx || !this.masterGain) return;
 
@@ -239,19 +239,20 @@ class SoundService {
       this.tensionGain = gain;
       this.isTimerSoundRunning = true;
 
-      this.modulateTensionDrone(secondsLeft);
+      this.modulateTensionDrone(secondsLeft, totalDuration);
     } catch (e) {
       console.warn('Failed to start tension drone:', e);
     }
   }
 
-  private modulateTensionDrone(secondsLeft: number) {
+  private modulateTensionDrone(secondsLeft: number, totalDuration: number = 30) {
     const ctx = this.ctx;
     if (!ctx || !this.tensionFilter || !this.tensionOsc1 || !this.tensionOsc2 || !this.tensionGain) return;
 
     const now = ctx.currentTime;
-    // Progress factor: 0 at 30s remaining, 1 at 0s remaining
-    const progress = Math.max(0, Math.min(1, (30 - secondsLeft) / 30));
+    const safeDuration = Math.max(1, totalDuration);
+    // Progress factor: 0 at full duration remaining, 1 at 0s remaining
+    const progress = Math.max(0, Math.min(1, (safeDuration - secondsLeft) / safeDuration));
 
     // Pitch rises smoothly as time runs out (from 55Hz up to 90Hz)
     const baseFreq = 55 + progress * 35;
@@ -263,7 +264,7 @@ class SoundService {
     this.tensionFilter.frequency.setTargetAtTime(cutoff, now, 0.4);
 
     // Drone volume slightly swells as time gets critical
-    const targetVolume = secondsLeft <= 7 ? 0.12 : (secondsLeft <= 15 ? 0.09 : 0.06);
+    const targetVolume = secondsLeft <= 7 ? 0.12 : (secondsLeft <= Math.ceil(safeDuration / 2) ? 0.09 : 0.06);
     this.tensionGain.gain.setTargetAtTime(targetVolume, now, 0.3);
   }
 
