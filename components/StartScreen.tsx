@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { EraId, President, GameMode, PlayerProgress } from '../types';
-import { ERA_CONFIGS, getEraConfig } from '../constants';
+import { ERA_CONFIGS } from '../constants';
 import { getEraPresidents } from '../services/gameService';
 import LanguageSelector from './LanguageSelector';
 import ProgressPanel from './ProgressPanel';
@@ -43,12 +43,6 @@ const StartScreen: React.FC<StartScreenProps> = ({
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isProgressOpen, setIsProgressOpen] = useState(false);
 
-  const activeEraConfig = useMemo(() => getEraConfig(selectedEra), [selectedEra]);
-  const eraPresidentCount = useMemo(
-    () => getEraPresidents(presidents, selectedEra).length,
-    [presidents, selectedEra]
-  );
-
   useEffect(() => {
     if (presidents.length > 0) {
       const today = new Date();
@@ -81,11 +75,6 @@ const StartScreen: React.FC<StartScreenProps> = ({
     .slice(0, 12);
 
   const animationDuration = Math.max(20, allPortraits.length * 4);
-
-  const toleranceText =
-    activeEraConfig.yearTolerance === 0
-      ? t('era.exactYear')
-      : t('era.toleranceYears', { years: activeEraConfig.yearTolerance });
 
   return (
     <div className="w-full min-h-[100dvh] flex flex-col items-center justify-between relative overflow-x-hidden py-2 sm:py-3 md:py-4 px-3 sm:px-4 select-none">
@@ -149,24 +138,10 @@ const StartScreen: React.FC<StartScreenProps> = ({
 
           {/* Historical Era Selector */}
           <div className="mb-3 sm:mb-4 pb-3 border-b border-slate-700/60 text-start">
-            <div className="flex flex-wrap items-center justify-between gap-1 mb-1.5">
-              <label
-                htmlFor="historical-era-select"
-                className="text-[11px] sm:text-xs font-semibold text-slate-300"
-              >
-                {t('era.selectEra')}
-              </label>
-              <span className="text-[11px] text-slate-400 tabular-nums">
-                {t('era.presidentCount', { count: eraPresidentCount })}
-                <span className="mx-1.5 text-slate-600" aria-hidden="true">·</span>
-                {t('era.timerValue', { seconds: activeEraConfig.roundDurationSeconds })}
-                <span className="mx-1.5 text-slate-600" aria-hidden="true">·</span>
-                {toleranceText}
-              </span>
-            </div>
             <div className="relative">
               <select
                 id="historical-era-select"
+                aria-label={t('era.selectEra')}
                 value={selectedEra}
                 onChange={(e) => onSelectEra(e.target.value as EraId)}
                 className="w-full appearance-none bg-slate-900/80 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold border border-slate-600/80 hover:border-slate-500 rounded-lg ps-3 pe-9 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors cursor-pointer"
