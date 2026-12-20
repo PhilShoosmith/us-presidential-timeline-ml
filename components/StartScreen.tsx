@@ -144,19 +144,19 @@ const StartScreen: React.FC<StartScreenProps> = ({
                 aria-label={t('era.selectEra')}
                 value={selectedEra}
                 onChange={(e) => onSelectEra(e.target.value as EraId)}
-                className="w-full appearance-none bg-slate-900/80 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold border border-slate-600/80 hover:border-slate-500 rounded-lg ps-3 pe-9 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors cursor-pointer"
+                className="w-full appearance-none bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold border border-blue-500/80 hover:border-blue-400 rounded-lg ps-3 pe-9 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400 transition-colors cursor-pointer shadow"
               >
                 {ERA_CONFIGS.map(era => {
                   const count = getEraPresidents(presidents, era.id).length;
                   return (
-                    <option key={era.id} value={era.id} className="bg-slate-900 text-white">
+                    <option key={era.id} value={era.id} className="bg-blue-600 text-white">
                       {t(era.labelKey)} ({era.yearRangeLabel} : {count})
                     </option>
                   );
                 })}
               </select>
               <ChevronDown
-                className="w-4 h-4 text-slate-400 pointer-events-none absolute top-1/2 -translate-y-1/2 end-3"
+                className="w-4 h-4 text-white/90 pointer-events-none absolute top-1/2 -translate-y-1/2 end-3"
                 aria-hidden="true"
               />
             </div>
