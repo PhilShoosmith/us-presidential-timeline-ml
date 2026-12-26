@@ -132,56 +132,60 @@ const StartScreen: React.FC<StartScreenProps> = ({
           <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-indigo-300 to-purple-400 leading-tight mb-1">
             {t('start.title')}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-300 mb-3 font-light leading-snug">
+          <p className="text-xs sm:text-sm text-slate-300 mb-3 sm:mb-4 font-light leading-snug">
             {t('start.subtitle')}
           </p>
 
-          {/* Historical Era Selector */}
-          <div className="mb-3 sm:mb-4 pb-3 border-b border-slate-700/60 text-start">
-            <div className="relative">
-              <select
-                id="historical-era-select"
-                aria-label={t('era.selectEra')}
-                value={selectedEra}
-                onChange={(e) => onSelectEra(e.target.value as EraId)}
-                className="w-full appearance-none bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold border border-blue-500/80 hover:border-blue-400 rounded-lg ps-3 pe-9 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400 transition-colors cursor-pointer shadow"
-              >
-                {ERA_CONFIGS.map(era => {
-                  const count = getEraPresidents(presidents, era.id).length;
-                  return (
-                    <option key={era.id} value={era.id} className="bg-blue-600 text-white">
-                      {t(era.labelKey)} ({era.yearRangeLabel} : {count})
-                    </option>
-                  );
-                })}
-              </select>
-              <ChevronDown
-                className="w-4 h-4 text-white/90 pointer-events-none absolute top-1/2 -translate-y-1/2 end-3"
-                aria-hidden="true"
-              />
+          {/* Titles & Historical Era Selector Row */}
+          <div className="grid grid-cols-2 gap-2 sm:gap-3 w-full items-start pb-2 sm:pb-2.5 mb-2.5 sm:mb-3 border-b border-slate-700/60">
+            <h2 className="text-xs sm:text-sm md:text-base font-bold text-yellow-400 uppercase tracking-wider">
+              {t('start.learn')}
+            </h2>
+            <div className="flex flex-col gap-1.5 sm:gap-2 min-w-0">
+              <h2 className="text-xs sm:text-sm md:text-base font-bold text-blue-400 uppercase tracking-wider">
+                {t('start.play')}
+              </h2>
+              <div className="relative text-start">
+                <select
+                  id="historical-era-select"
+                  aria-label={t('era.selectEra')}
+                  value={selectedEra}
+                  onChange={(e) => onSelectEra(e.target.value as EraId)}
+                  className="w-full appearance-none bg-blue-600 hover:bg-blue-700 text-white text-[11px] sm:text-xs font-bold border border-blue-500/80 hover:border-blue-400 rounded-lg ps-2.5 pe-7 py-1.5 sm:py-2 focus:outline-none focus:ring-2 focus:ring-blue-400 transition-colors cursor-pointer shadow truncate"
+                >
+                  {ERA_CONFIGS.map(era => {
+                    const count = getEraPresidents(presidents, era.id).length;
+                    return (
+                      <option key={era.id} value={era.id} className="bg-blue-600 text-white">
+                        {t(era.labelKey)} ({era.yearRangeLabel} : {count})
+                      </option>
+                    );
+                  })}
+                </select>
+                <ChevronDown
+                  className="w-3.5 h-3.5 text-white/90 pointer-events-none absolute top-1/2 -translate-y-1/2 end-2"
+                  aria-hidden="true"
+                />
+              </div>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-2 sm:gap-3 w-full items-stretch">
             <div className="flex flex-col gap-1.5 sm:gap-2 h-full">
-              <h2 className="text-xs sm:text-sm md:text-base font-bold text-yellow-400 uppercase tracking-wider shrink-0">{t('start.learn')}</h2>
-              <div className="flex flex-col flex-grow justify-between gap-1.5 sm:gap-2">
-                <button 
-                  onClick={onShowInstructions} 
-                  className="w-full flex-1 flex items-center justify-center py-2.5 sm:py-3 px-2 bg-yellow-400 text-black font-bold text-xs sm:text-sm rounded-lg hover:bg-yellow-500 transition-all active:scale-[0.98] shadow"
-                >
-                  {t('start.howToPlay')}
-                </button>
-                <button 
-                  onClick={onReview} 
-                  className="w-full flex-1 flex items-center justify-center py-2.5 sm:py-3 px-2 bg-yellow-400 text-black font-bold text-xs sm:text-sm rounded-lg hover:bg-yellow-500 transition-all active:scale-[0.98] shadow"
-                >
-                  {t('start.reviewMode')}
-                </button>
-              </div>
+              <button 
+                onClick={onShowInstructions} 
+                className="w-full flex-1 flex items-center justify-center py-2.5 sm:py-3 px-2 bg-yellow-400 text-black font-bold text-xs sm:text-sm rounded-lg hover:bg-yellow-500 transition-all active:scale-[0.98] shadow"
+              >
+                {t('start.howToPlay')}
+              </button>
+              <button 
+                onClick={onReview} 
+                className="w-full flex-1 flex items-center justify-center py-2.5 sm:py-3 px-2 bg-yellow-400 text-black font-bold text-xs sm:text-sm rounded-lg hover:bg-yellow-500 transition-all active:scale-[0.98] shadow"
+              >
+                {t('start.reviewMode')}
+              </button>
             </div>
-            <div className="flex flex-col gap-1.5 sm:gap-2 h-full">
-              <h2 className="text-xs sm:text-sm md:text-base font-bold text-blue-400 uppercase tracking-wider shrink-0">{t('start.play')}</h2>
+            <div className="flex flex-col gap-1.5 sm:gap-2 h-full min-w-0">
               <button onClick={() => onStart('fact')} className="w-full flex-1 flex items-center justify-center py-1.5 sm:py-2.5 px-2 bg-blue-600 text-white font-bold text-xs sm:text-sm rounded-lg hover:bg-blue-700 transition-all active:scale-[0.98] shadow">{t('start.guessPresident')}</button>
               <button onClick={() => onStart('year')} className="w-full flex-1 flex items-center justify-center py-1.5 sm:py-2.5 px-2 bg-blue-600 text-white font-bold text-xs sm:text-sm rounded-lg hover:bg-blue-700 transition-all active:scale-[0.98] shadow">{t('start.guessYear')}</button>
               <button onClick={() => onStart('president')} className="w-full flex-1 flex items-center justify-center py-1.5 sm:py-2.5 px-2 bg-blue-600 text-white font-bold text-xs sm:text-sm rounded-lg hover:bg-blue-700 transition-all active:scale-[0.98] shadow">{t('start.guessSuccessor')}</button>
