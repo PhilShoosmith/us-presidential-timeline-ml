@@ -4,6 +4,7 @@ import { ERA_CONFIGS } from '../constants';
 import { getEraPresidents } from '../services/gameService';
 import LanguageSelector from './LanguageSelector';
 import ProgressPanel from './ProgressPanel';
+import { PWAInstallButton } from './PWAInstallButton';
 import { useLanguage } from '../contexts/LanguageContext';
 import { Lightbulb, RefreshCw, Volume2, VolumeX, Music, BarChart3, Flame, ChevronDown } from 'lucide-react';
 
@@ -121,7 +122,8 @@ const StartScreen: React.FC<StartScreenProps> = ({
             </button>
           )}
         </div>
-        <div className="relative">
+        <div className="flex items-center gap-2 relative">
+          <PWAInstallButton />
           <LanguageSelector />
         </div>
       </div>

@@ -13,7 +13,7 @@ class SoundService {
   private tensionGain: GainNode | null = null;
   private isTimerSoundRunning: boolean = false;
 
-  // Opening screen background music ("Land of Hope and Glory")
+  // Opening screen background music ("The Stars and Stripes Forever")
   private openingAudio: HTMLAudioElement | null = null;
   private isOpeningMusicActive: boolean = false;
 
@@ -114,7 +114,7 @@ class SoundService {
 
     try {
       if (!this.openingAudio) {
-        this.openingAudio = new Audio('/audio/land-of-hope-and-glory.mp3');
+        this.openingAudio = new Audio('/assets/aistudio/53_The_Stars_and_Stripes_Forever_9c4be041.mp3');
         this.openingAudio.loop = true;
         this.openingAudio.preload = 'auto';
       }

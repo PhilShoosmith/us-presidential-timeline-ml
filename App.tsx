@@ -27,6 +27,7 @@ import {
   resetProgress as resetLocalProgress,
 } from './services/progressService';
 import StartScreen from './components/StartScreen';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import Scoreboard from './components/Scoreboard';
 import PresidentCard from './components/PresidentCard';
 import Timeline from './components/Timeline';
@@ -140,7 +141,7 @@ const App: React.FC = () => {
     setIsSoundMuted(newMuted);
   }, []);
 
-  // Automatically play opening background music ("Land of Hope and Glory") on opening screen
+  // Automatically play opening background music ("The Stars and Stripes Forever") on opening screen
   useEffect(() => {
     if (gameState === 'start' && !isInstructionsOpen) {
       soundService.playOpeningMusic();
@@ -742,6 +743,7 @@ const App: React.FC = () => {
         allPresidents={allPresidentsData} 
         onSelectPresident={(p) => setSelectedCareerPresident(p)} 
       />
+      <OfflineIndicator />
     </main>
   );
 };

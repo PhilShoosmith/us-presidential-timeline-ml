@@ -2,36 +2,26 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
     <title>US Presidents Timeline: A Yankee Guessing Game</title>
-    <link rel="manifest" href="/manifest.json" />
+    <meta name="description" content="Test your knowledge of US Presidents across historical eras, timelines, facts, and succession in 7 languages." />
     <meta name="theme-color" content="#1e293b" />
-    <!-- Immediate Mobile Safety & SW Purge -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="US Timeline" />
     <script>
       (function() {
-        try {
-          if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.getRegistrations().then(function(regs) {
-              if (Array.isArray(regs)) {
-                for (var i = 0; i < regs.length; i++) {
-                  regs[i].unregister().catch(function() {});
-                }
-              }
-            }).catch(function() {});
-          }
-        } catch (e) {}
-
-        // Global fallback error boundary for mobile devices
+        // Global fallback error boundary if the app fails to mount
         window.addEventListener('error', function(e) {
-          // Ignore non-fatal image or media load errors
           if (e && e.target && (e.target.tagName === 'IMG' || e.target.tagName === 'AUDIO' || e.target.tagName === 'VIDEO')) {
             return;
           }
           console.error('Startup error:', e.error || e.message);
           var root = document.getElementById('root');
           var loader = document.getElementById('app-initial-loader');
-          // If the app failed to mount and only the loader is showing after 3 seconds:
           if (loader && root) {
             setTimeout(function() {
               var currentLoader = document.getElementById('app-initial-loader');
@@ -42,18 +32,21 @@
                   '<div style="font-size:36px;margin-bottom:12px;">🏛️</div>' +
                   '<h2 style="font-size:20px;font-weight:700;color:#fbbf24;margin-bottom:8px;">US Presidents Timeline</h2>' +
                   '<p style="color:#94a3b8;font-size:14px;line-height:1.5;margin-bottom:16px;">A fresh update is ready. Tap below to reload the app.</p>' +
-                  '<pre style="background:#020617;color:#f87171;padding:10px;border-radius:8px;font-size:11px;text-align:left;overflow-x:auto;margin-bottom:20px;white-space:pre-wrap;">' + errMsg + '</pre>' +
-                  '<button onclick="try{localStorage.clear();sessionStorage.clear();}catch(x){}location.reload(true);" style="background:#3b82f6;color:#ffffff;border:none;font-weight:700;font-size:15px;padding:12px 24px;border-radius:10px;cursor:pointer;width:100%;">Reload App</button>' +
+                  '<pre id="startup-error-details" style="background:#020617;color:#f87171;padding:10px;border-radius:8px;font-size:11px;text-align:left;overflow-x:auto;margin-bottom:20px;white-space:pre-wrap;"></pre>' +
+                  '<button onclick="location.reload();" style="background:#3b82f6;color:#ffffff;border:none;font-weight:700;font-size:15px;padding:12px 24px;border-radius:10px;cursor:pointer;width:100%;">Reload App</button>' +
                   '</div></div>';
+                var errEl = document.getElementById('startup-error-details');
+                if (errEl) {
+                  errEl.textContent = String(errMsg);
+                }
               }
             }, 2000);
           }
         });
       })();
     </script>
-    <script src="https://cdn.tailwindcss.com"></script>
     <style>
-      /* Fallback basics */
+      /* Pre-mount fallback styles to prevent white flash before bundled CSS loads */
       html, body {
         margin: 0;
         padding: 0;
@@ -62,46 +55,13 @@
         font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         -webkit-tap-highlight-color: transparent;
       }
-      @keyframes spin {
+      @keyframes loader-spin {
         0% { transform: rotate(0deg); }
         100% { transform: rotate(360deg); }
       }
-      @keyframes pulse {
+      @keyframes loader-pulse {
         0%, 100% { transform: scale(1); opacity: 1; }
         50% { transform: scale(1.08); opacity: 0.85; }
-      }
-      /* General Animations */
-      @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
-      .animate-fade-in { animation: fade-in 0.3s ease-out forwards; }
-      @keyframes fade-in-up {
-        from { opacity: 0; transform: translateY(20px); }
-        to { opacity: 1; transform: translateY(0); }
-      }
-      .animate-fade-in-up { animation: fade-in-up 0.6s ease-out forwards; }
-      @keyframes scale-in { 
-        from { transform: scale(0.95); opacity: 0; } 
-        to { transform: scale(1); opacity: 1; } 
-      }
-      .animate-scale-in { animation: scale-in 0.3s ease-out forwards; }
-      @keyframes pop-in-marker {
-        from { opacity: 0; transform: scale(0.5); }
-        to { opacity: 1; transform: scale(1); }
-      }
-      .animate-pop-in-marker { animation: pop-in-marker 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
-      @keyframes rise-up {
-        0% { transform: translateY(20px); opacity: 0; }
-        50% { opacity: 0.8; }
-        100% { transform: translateY(-20px); opacity: 0; }
-      }
-      .animate-rise-up { animation: rise-up 2s ease-in-out infinite; }
-      @keyframes scroll {
-        from { transform: translateX(0); }
-        to { transform: translateX(-50%); }
-      }
-      .animate-scroll-continuous {
-        animation-name: scroll;
-        animation-timing-function: linear;
-        animation-iteration-count: infinite;
       }
     </style>
   </head>
@@ -109,10 +69,10 @@
     <div id="root">
       <div id="app-initial-loader" style="min-height:100vh;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:system-ui,-apple-system,sans-serif;">
         <div style="background:#1e293b;border:1px solid #334155;border-radius:20px;padding:36px 28px;max-width:360px;width:100%;box-shadow:0 25px 50px -12px rgba(0,0,0,0.5);">
-          <div style="font-size:48px;margin-bottom:16px;animation:pulse 1.5s infinite ease-in-out;">🏛️</div>
+          <div style="font-size:48px;margin-bottom:16px;animation:loader-pulse 1.5s infinite ease-in-out;">🏛️</div>
           <h1 style="font-size:22px;font-weight:800;color:#fbbf24;margin:0 0 10px 0;letter-spacing:-0.02em;">US Presidents Timeline</h1>
           <p style="color:#94a3b8;font-size:14px;margin:0 0 24px 0;">Loading historical timeline...</p>
-          <div style="width:36px;height:36px;margin:0 auto;border:3px solid #334155;border-top-color:#38bdf8;border-radius:50%;animation:spin 0.8s linear infinite;"></div>
+          <div style="width:36px;height:36px;margin:0 auto;border:3px solid #334155;border-top-color:#38bdf8;border-radius:50%;animation:loader-spin 0.8s linear infinite;"></div>
         </div>
       </div>
     </div>
