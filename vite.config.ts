@@ -10,6 +10,7 @@ export default defineConfig(({ mode }) => {
       server: {
         port: 3000,
         host: '0.0.0.0',
+        allowedHosts: true,
       },
       plugins: [
         react(),
@@ -19,6 +20,7 @@ export default defineConfig(({ mode }) => {
           includeAssets: [
             'icon.svg',
             'apple-touch-icon.png',
+            'og-image.jpg',
             'icons/icon-192x192.png',
             'icons/icon-512x512.png',
             'icons/icon-maskable-512x512.png',

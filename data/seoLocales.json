@@ -1,0 +1,240 @@
+{
+  "en": {
+    "code": "en",
+    "hreflang": "en",
+    "dir": "ltr",
+    "ogLocale": "en_US",
+    "nativeName": "English",
+    "siteName": "US Presidents Timeline",
+    "title": "US Presidents Timeline – Interactive History Quiz",
+    "description": "Test your knowledge of all US Presidents by era, inauguration year, facts, and succession. Play free in 7 languages with offline PWA support.",
+    "keywords": "US Presidents quiz, American history game, presidential timeline, guess the president, US presidents in order, history trivia, interactive timeline, educational game",
+    "imageAlt": "US Presidents Timeline golden monument emblem set on a glowing navy historical timeline arc",
+    "loadingLabel": "Loading historical timeline...",
+    "featureList": [
+      "Three interactive game modes: Guess the Year, Guess the President, and Guess the Successor",
+      "Adaptive historical era selector with custom timelines, timers, and scoring tolerance",
+      "Round-by-round answer review with president biographies, career trees, and local progress tracking",
+      "Full 7-language support, global Hall of Fame leaderboard, and installable offline PWA"
+    ],
+    "faq": [
+      {
+        "question": "How do you play US Presidents Timeline?",
+        "answer": "Choose a historical era and play one of three timed modes: place presidents on the inauguration timeline (Guess the Year), identify leaders from historical facts (Guess the President), or name who served next (Guess the Successor)."
+      },
+      {
+        "question": "Which languages are supported?",
+        "answer": "US Presidents Timeline is fully localized in 7 languages: English, French, Japanese, Arabic (with full RTL layout), Hindi, Spanish, and Simplified Chinese."
+      },
+      {
+        "question": "Can I play offline and save my progress?",
+        "answer": "Yes. You can install the app on iOS, Android, or desktop as a Progressive Web App to play offline. Your personal bests, answer streaks, and per-era mastery are saved locally, while All Eras runs can join the global Hall of Fame."
+      }
+    ],
+    "noscriptSummary": "Play US Presidents Timeline free in your browser: master every American president across historical eras, inauguration timelines, trivia facts, and succession in 7 languages."
+  },
+  "fr": {
+    "code": "fr",
+    "hreflang": "fr",
+    "dir": "ltr",
+    "ogLocale": "fr_FR",
+    "nativeName": "Français",
+    "siteName": "Chronologie Présidentielle",
+    "title": "Chronologie Présidentielle – Quiz Histoire des USA",
+    "description": "Testez vos connaissances sur les présidents américains : époques, dates, anecdotes et successions. Jouez gratuitement en 7 langues, même hors ligne.",
+    "keywords": "quiz présidents américains, chronologie présidentielle, histoire des États-Unis, jeu éducatif histoire, deviner le président, ordre des présidents USA",
+    "imageAlt": "Emblème doré de la Chronologie Présidentielle sur un arc historique bleu nuit lumineux",
+    "loadingLabel": "Chargement de la chronologie historique...",
+    "featureList": [
+      "Trois modes de jeu : Deviner l’année, Deviner le président et Deviner le successeur",
+      "Sélecteur d’époques historiques avec chronologie, chronomètre et tolérance adaptés",
+      "Bilan manche par manche avec biographies, arbre de carrière et suivi de progression local",
+      "Interface complète en 7 langues, classement mondial et application PWA hors ligne"
+    ],
+    "faq": [
+      {
+        "question": "Comment jouer à Chronologie Présidentielle ?",
+        "answer": "Choisissez une époque historique puis un des trois modes chronométrés : placez les présidents sur la frise (Deviner l’année), identifiez un dirigeant grâce à un fait (Deviner le président) ou trouvez son successeur."
+      },
+      {
+        "question": "Quelles langues sont disponibles ?",
+        "answer": "L’application est entièrement traduite en 7 langues : français, anglais, japonais, arabe (avec mise en page RTL), hindi, espagnol et chinois simplifié."
+      },
+      {
+        "question": "Peut-on jouer hors ligne ?",
+        "answer": "Oui. Installez l’application en tant que PWA sur mobile ou ordinateur pour jouer sans connexion. Vos records et séries restent enregistrés localement."
+      }
+    ],
+    "noscriptSummary": "Jouez gratuitement à Chronologie Présidentielle : découvrez tous les présidents américains par époque, date d’investiture, anecdote historique et succession en 7 langues."
+  },
+  "ja": {
+    "code": "ja",
+    "hreflang": "ja",
+    "dir": "ltr",
+    "ogLocale": "ja_JP",
+    "nativeName": "日本語",
+    "siteName": "大統領のタイムライン",
+    "title": "アメリカ大統領のタイムライン – 歴代大統領クイズゲーム",
+    "description": "時代別のタイムライン、就任年、豆知識、後継者当てでアメリカ歴代大統領を楽しく学べる無料クイズゲーム。7言語対応・オフラインPWAでも遊べます。",
+    "keywords": "アメリカ大統領 クイズ, 歴代大統領 順番, アメリカ史 ゲーム, タイムライン クイズ, 歴史学習 アプリ, 大統領 就任年",
+    "imageAlt": "紺色の歴史タイムラインの弧に浮かぶアメリカ大統領のタイムラインの金色のエンブレム",
+    "loadingLabel": "歴史タイムラインを読み込んでいます...",
+    "featureList": [
+      "3つのゲームモード：年を当てる・大統領を当てる・後継者を当てる",
+      "選択した時代に応じて時間・タイムライン・判定幅が自動調整",
+      "全ラウンド復習、伝記・キャリアツリー、端末内での成績保存に対応",
+      "7言語完全対応・世界ランキング・オフライン対応PWA"
+    ],
+    "faq": [
+      {
+        "question": "アメリカ大統領のタイムラインの遊び方は？",
+        "answer": "歴史時代を選び、3つのタイムアタックモードから挑戦できます。就任年をタイムライン上に配置するモード、史実から大統領を当てるモード、後継者を当てるモードを楽しめます。"
+      },
+      {
+        "question": "対応している言語は何ですか？",
+        "answer": "日本語、英語、フランス語、アラビア語（RTL対応）、ヒンディー語、スペイン語、簡体字中国語の7言語に対応しています。"
+      },
+      {
+        "question": "オフラインでも遊べますか？",
+        "answer": "はい。PWAとしてホーム画面やPCにインストールすれば、オフラインでもプレイでき、自己ベストや連続正解記録が端末に自動保存されます。"
+      }
+    ],
+    "noscriptSummary": "時代別タイムライン、就任年、豆知識、後継者当てでアメリカ歴代大統領を学べる無料歴史クイズゲーム。7言語対応でブラウザからすぐ遊べます。"
+  },
+  "ar": {
+    "code": "ar",
+    "hreflang": "ar",
+    "dir": "rtl",
+    "ogLocale": "ar_SA",
+    "nativeName": "العربية",
+    "siteName": "الجدول الزمني الرئاسي",
+    "title": "الجدول الزمني للرؤساء الأمريكيين – اختبار تاريخي",
+    "description": "اختبر معلوماتك عن رؤساء الولايات المتحدة حسب الحقبة الزمنية وسنوات الحكم والحقائق والخلفاء. العب مجاناً بسبع لغات وحتى بدون إنترنت.",
+    "keywords": "اختبار رؤساء أمريكا, لعبة تاريخية, الجدول الزمني الرئاسي, رؤساء الولايات المتحدة بالترتيب, معلومات تاريخية, لعبة تعليمية",
+    "imageAlt": "شعار ذهبي لتطبيق الجدول الزمني للرؤساء الأمريكيين فوق قوس زمني تاريخي باللون الكحلي",
+    "loadingLabel": "جارٍ تحميل الجدول الزمني التاريخي...",
+    "featureList": [
+      "ثلاثة أوضاع لعب تفاعلية: خمّن السنة، خمّن الرئيس، وخمّن الخليفة",
+      "اختيار الحقبة التاريخية مع تعديل تلقائي للخط الزمني والمؤقت والدقة",
+      "مراجعة الإجابات جولة بجولة مع السيرة الذاتية وشجرة المسيرة وحفظ التقدم محلياً",
+      "دعم كامل لسبع لغات مع واجهة عربية من اليمين إلى اليسار ولوحة صدارة عالمية وتطبيق PWA"
+    ],
+    "faq": [
+      {
+        "question": "كيف تلعب الجدول الزمني للرؤساء الأمريكيين؟",
+        "answer": "اختر حقبة تاريخية وابدأ أحد أوضاع اللعب الثلاثة المحددة بوقت: ضع الرئيس في سنة توليه المنصب، أو تعرّف عليه من حقيقة تاريخية، أو اختر من خلفه في الرئاسة."
+      },
+      {
+        "question": "ما اللغات التي يدعمها التطبيق؟",
+        "answer": "يدعم التطبيق 7 لغات بالكامل: العربية (مع اتجاه RTL)، والإنجليزية، والفرنسية، واليابانية، والهندية، والإسبانية، والصينية المبسطة."
+      },
+      {
+        "question": "هل يمكنني اللعب بدون إنترنت؟",
+        "answer": "نعم، يمكنك تثبيت التطبيق كتطبيق ويب تقدمي (PWA) على هاتفك أو حاسوبك للعب دون اتصال مع حفظ أفضل نتائجك وسلاسل إجاباتك محلياً."
+      }
+    ],
+    "noscriptSummary": "العب الجدول الزمني للرؤساء الأمريكيين مجاناً: تعرّف على جميع الرؤساء الأمريكيين عبر الحقب التاريخية وسنوات الحكم والحقائق والخلفاء بسبع لغات."
+  },
+  "hi": {
+    "code": "hi",
+    "hreflang": "hi",
+    "dir": "ltr",
+    "ogLocale": "hi_IN",
+    "nativeName": "हिन्दी",
+    "siteName": "राष्ट्रपति समयरेखा",
+    "title": "अमेरिकी राष्ट्रपति समयरेखा – इंटरैक्टिव इतिहास क्विज़",
+    "description": "ऐतिहासिक काल, कार्यकाल वर्ष, रोचक तथ्यों और उत्तराधिकार के आधार पर अमेरिकी राष्ट्रपतियों का ज्ञान परखें। 7 भाषाओं में ऑफ़लाइन भी मुफ़्त खेलें।",
+    "keywords": "अमेरिकी राष्ट्रपति क्विज़, इतिहास गेम, राष्ट्रपति समयरेखा, अमेरिका का इतिहास, शैक्षिक खेल, राष्ट्रपति क्रम",
+    "imageAlt": "गहरे नीले ऐतिहासिक समयरेखा आर्क पर अमेरिकी राष्ट्रपति समयरेखा का सुनहरा प्रतीक",
+    "loadingLabel": "ऐतिहासिक समयरेखा लोड हो रही है...",
+    "featureList": [
+      "तीन इंटरैक्टिव गेम मोड: वर्ष का अनुमान, राष्ट्रपति का अनुमान और उत्तराधिकारी का अनुमान",
+      "चयनित ऐतिहासिक काल के अनुसार समयरेखा, टाइमर और सटीकता का स्वचालित समायोजन",
+      "हर राउंड की समीक्षा, जीवनी, करियर ट्री और स्थानीय प्रगति ट्रैकिंग",
+      "7 भाषाओं का पूर्ण समर्थन, वैश्विक लीडरबोर्ड और ऑफ़लाइन PWA इंस्टॉल सुविधा"
+    ],
+    "faq": [
+      {
+        "question": "अमेरिकी राष्ट्रपति समयरेखा कैसे खेलें?",
+        "answer": "एक ऐतिहासिक काल चुनें और तीन समयबद्ध मोड में खेलें: राष्ट्रपतियों को कार्यकाल वर्ष के अनुसार समयरेखा पर रखें, तथ्यों से राष्ट्रपति पहचानें या उनका उत्तराधिकारी चुनें।"
+      },
+      {
+        "question": "इसमें कौन-सी भाषाएँ उपलब्ध हैं?",
+        "answer": "यह ऐप 7 भाषाओं में उपलब्ध है: हिन्दी, अंग्रेज़ी, फ़्रेंच, जापानी, अरबी (RTL लेआउट सहित), स्पेनिश और सरलीकृत चीनी।"
+      },
+      {
+        "question": "क्या मैं इसे ऑफ़लाइन खेल सकता हूँ?",
+        "answer": "हाँ, आप इसे PWA के रूप में अपने फ़ोन या कंप्यूटर पर इंस्टॉल करके ऑफ़लाइन खेल सकते हैं। आपके व्यक्तिगत रिकॉर्ड स्थानीय रूप से सुरक्षित रहते हैं।"
+      }
+    ],
+    "noscriptSummary": "अमेरिकी राष्ट्रपति समयरेखा मुफ़्त खेलें: 7 भाषाओं में ऐतिहासिक काल, कार्यकाल वर्ष, रोचक तथ्यों और उत्तराधिकार के साथ सभी अमेरिकी राष्ट्रपतियों को जानें।"
+  },
+  "es": {
+    "code": "es",
+    "hreflang": "es",
+    "dir": "ltr",
+    "ogLocale": "es_ES",
+    "nativeName": "Español",
+    "siteName": "Línea de Tiempo Presidencial",
+    "title": "Línea de Tiempo Presidencial – Quiz de Historia EE. UU.",
+    "description": "Pon a prueba tu conocimiento sobre los presidentes de EE. UU. por época, año, datos y sucesión. Juega gratis en 7 idiomas, incluso sin conexión.",
+    "keywords": "quiz presidentes Estados Unidos, línea de tiempo presidencial, historia de EE UU, juego educativo historia, adivinar el presidente, presidentes en orden",
+    "imageAlt": "Emblema dorado de Línea de Tiempo Presidencial sobre un arco histórico azul marino luminoso",
+    "loadingLabel": "Cargando línea de tiempo histórica...",
+    "featureList": [
+      "Tres modos de juego: Adivina el Año, Adivina el Presidente y Adivina el Sucesor",
+      "Selector de épocas históricas con línea de tiempo, temporizador y tolerancia adaptativos",
+      "Revisión ronda por ronda con biografías, árbol de carrera y progreso guardado en tu dispositivo",
+      "Soporte completo en 7 idiomas, Salón de la Fama global y PWA instalable sin conexión"
+    ],
+    "faq": [
+      {
+        "question": "¿Cómo se juega a Línea de Tiempo Presidencial?",
+        "answer": "Elige una época histórica y prueba uno de los tres modos contrarreloj: ubica a cada presidente en la línea de tiempo, identifícalo por un dato histórico o adivina quién lo sucedió."
+      },
+      {
+        "question": "¿Qué idiomas están disponibles?",
+        "answer": "El juego está completamente traducido a 7 idiomas: español, inglés, francés, japonés, árabe (con diseño RTL), hindi y chino simplificado."
+      },
+      {
+        "question": "¿Se puede jugar sin conexión?",
+        "answer": "Sí. Puedes instalarlo como aplicación web progresiva (PWA) en tu móvil o escritorio para jugar sin conexión y conservar tus récords locales."
+      }
+    ],
+    "noscriptSummary": "Juega gratis a Línea de Tiempo Presidencial: domina a los presidentes de EE. UU. por época histórica, año de investidura, curiosidades y sucesión en 7 idiomas."
+  },
+  "zh": {
+    "code": "zh",
+    "hreflang": "zh-Hans",
+    "dir": "ltr",
+    "ogLocale": "zh_CN",
+    "nativeName": "中文",
+    "siteName": "美国总统时间线",
+    "title": "美国总统时间线 – 互动历史知识问答游戏",
+    "description": "按历史时代、就职年份、趣味史实与继任顺序挑战美国历任总统知识。免费支持7种语言，并可离线安装畅玩。",
+    "keywords": "美国总统测验, 美国历史游戏, 总统时间线, 猜总统, 历史问答, 美国历任总统顺序",
+    "imageAlt": "深蓝色历史时间线弧光中央的美国总统时间线金色纪念碑徽章",
+    "loadingLabel": "正在加载历史时间线...",
+    "featureList": [
+      "三种互动模式：猜年份、猜总统和猜继任者",
+      "历史时代筛选，自动适配时间线范围、倒计时与容差",
+      "逐轮答案复盘、总统生平简介、职业树及本地进度保存",
+      "完整支持7种语言、全球名人堂排行榜与离线PWA安装"
+    ],
+    "faq": [
+      {
+        "question": "如何游玩美国总统时间线？",
+        "answer": "选择历史时代后即可挑战三种限时模式：在时间线上标注总统就职年份、根据史实线索识别总统，或猜出其继任者。"
+      },
+      {
+        "question": "游戏支持哪些语言？",
+        "answer": "完整支持7种语言：简体中文、英语、法语、日语、阿拉伯语（支持RTL排版）、印地语和西班牙语。"
+      },
+      {
+        "question": "可以离线游玩并保存成绩吗？",
+        "answer": "可以。您可以将其安装为渐进式网页应用（PWA）离线游玩，个人最佳成绩、连胜记录和时代掌握度都会保存在本地。"
+      }
+    ],
+    "noscriptSummary": "免费畅玩美国总统时间线：支持7种语言，通过历史时代、就职年份、趣味史实与继任顺序全面掌握美国历任总统。"
+  }
+}

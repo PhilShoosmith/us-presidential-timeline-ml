@@ -597,11 +597,16 @@ const App: React.FC = () => {
           />
         );
       case 'playing':
-      case 'feedback':
+      case 'feedback': {
         if (!currentPresident) return null;
+        const isSuccessorMode = gameMode === 'president';
         return (
-          <div className={`w-full max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 flex flex-col items-center justify-start min-h-screen ${
-            gameMode === 'year' ? 'pt-16 sm:pt-24 md:pt-28 pb-3 sm:pb-4' : 'pt-20 sm:pt-24 pb-4'
+          <div className={`w-full mx-auto px-3 sm:px-6 lg:px-8 flex flex-col items-center justify-start min-h-[100dvh] ${
+            isSuccessorMode
+              ? 'max-w-3xl pt-[4.5rem] sm:pt-[5.5rem] pb-10 sm:pb-12'
+              : gameMode === 'year'
+                ? 'max-w-7xl pt-16 sm:pt-24 md:pt-28 pb-3 sm:pb-4'
+                : 'max-w-7xl pt-20 sm:pt-24 pb-4'
           }`}>
             <Scoreboard 
               score={score} 
@@ -615,25 +620,34 @@ const App: React.FC = () => {
               onToggleMute={toggleSoundMute}
             />
             <div className={`w-full flex ${
-              gameMode === 'year'
-                ? 'flex-col sm:flex-row items-center justify-center gap-2 sm:gap-6 lg:gap-8 mt-1 sm:mt-4'
-                : 'flex-col md:flex-row md:items-start md:justify-center gap-2 sm:gap-4 lg:gap-8 mt-1 sm:mt-2'
+              isSuccessorMode
+                ? 'flex-col items-center justify-start gap-3 sm:gap-4 mt-1'
+                : gameMode === 'year'
+                  ? 'flex-col sm:flex-row items-center justify-center gap-2 sm:gap-6 lg:gap-8 mt-1 sm:mt-4'
+                  : 'flex-col md:flex-row md:items-start md:justify-center gap-2 sm:gap-4 lg:gap-8 mt-1 sm:mt-2'
             }`}>
               {(gameState === 'feedback' || (gameState === 'playing' && gameMode !== 'fact')) && (
                 <div className={`flex justify-center flex-shrink-0 ${
-                  gameMode === 'year' ? 'w-auto' : 'w-full md:justify-end md:w-1/2 lg:w-auto'
+                  isSuccessorMode
+                    ? 'w-full'
+                    : gameMode === 'year'
+                      ? 'w-auto'
+                      : 'w-full md:justify-end md:w-1/2 lg:w-auto'
                 }`}>
                   <PresidentCard 
                     president={currentPresident} 
                     showTerm={gameState === 'feedback' || isAdmin} 
-                    compact={true} 
+                    compact={!isSuccessorMode}
+                    successorLayout={isSuccessorMode}
                   />
                 </div>
               )}
               <div className={`flex flex-col justify-center ${
-                gameMode === 'year' 
-                  ? 'w-full max-w-xs sm:max-w-sm mt-1 sm:mt-0' 
-                  : 'w-full md:w-1/2 lg:max-w-md mt-2 md:mt-0 justify-start'
+                isSuccessorMode
+                  ? 'w-full max-w-2xl mx-auto'
+                  : gameMode === 'year'
+                    ? 'w-full max-w-xs sm:max-w-sm mt-1 sm:mt-0'
+                    : 'w-full md:w-1/2 lg:max-w-md mt-2 md:mt-0 justify-start'
               }`}>
                 {gameState === 'feedback' && lastGuess ? (
                   <Feedback 
@@ -690,9 +704,17 @@ const App: React.FC = () => {
                        </div>
                     )}
                     {gameMode === 'president' && (
-                       <div className="p-4 bg-slate-800/50 rounded-2xl border border-slate-700/50">
-                        <p className="text-base text-slate-300 font-light mb-3 text-center">{t('game.whoWasSuccessor', { name: currentPresident.name })}</p>
-                         <NextPresidentGuesser presidents={allPresidentsData} onSubmit={handlePresidentGuess} disabled={isGuessingInProgress} guessFeedback={guessFeedback?.type === 'president' ? { ...guessFeedback, type: 'president' as const } : null} />
+                       <div className="w-full max-w-xl mx-auto p-3.5 sm:p-5 bg-slate-800/80 backdrop-blur-sm rounded-2xl border border-slate-700 shadow-2xl">
+                        <p className="text-sm sm:text-lg text-slate-100 font-medium mb-2.5 sm:mb-3 text-center">
+                          {t('game.whoWasSuccessor', { name: currentPresident.name })}
+                        </p>
+                        <NextPresidentGuesser
+                          key={currentPresident.id}
+                          presidents={allPresidentsData}
+                          onSubmit={handlePresidentGuess}
+                          disabled={isGuessingInProgress}
+                          guessFeedback={guessFeedback?.type === 'president' ? { ...guessFeedback, type: 'president' as const } : null}
+                        />
                        </div>
                     )}
                     {gameMode === 'fact' && (
@@ -725,6 +747,7 @@ const App: React.FC = () => {
             )}
           </div>
         );
+      }
       default: return null;
     }
   };

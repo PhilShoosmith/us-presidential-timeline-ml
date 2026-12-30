@@ -6,6 +6,7 @@ import { presidents_ar } from '../services/presidents_ar';
 import { presidents_hi } from '../services/presidents_hi';
 import { presidents_es } from '../services/presidents_es';
 import { presidents_zh } from '../services/presidents_zh';
+import { applyClientSeo } from '../services/seoService';
 
 export type Language = 'en' | 'fr' | 'ja' | 'ar' | 'hi' | 'es' | 'zh';
 
@@ -1823,26 +1824,65 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 const VALID_LANGUAGES: Language[] = ['en', 'fr', 'ja', 'ar', 'hi', 'es', 'zh'];
 const LANGUAGE_STORAGE_KEY = 'app_language';
 
-export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [language, setLanguage] = useState<Language>(() => {
+function detectInitialLanguage(): Language {
+  if (typeof window !== 'undefined') {
     try {
-      const saved = localStorage.getItem(LANGUAGE_STORAGE_KEY) as Language | null;
-      if (saved && VALID_LANGUAGES.includes(saved)) {
-        return saved;
+      const urlLang = new URLSearchParams(window.location.search).get('lang')?.toLowerCase() as Language | undefined;
+      if (urlLang && VALID_LANGUAGES.includes(urlLang)) {
+        return urlLang;
       }
     } catch {
-      // Ignore storage errors
+      // Ignore URL parse errors
     }
-    return 'en';
-  });
+  }
+
+  try {
+    const saved = localStorage.getItem(LANGUAGE_STORAGE_KEY) as Language | null;
+    if (saved && VALID_LANGUAGES.includes(saved)) {
+      return saved;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+
+  if (typeof navigator !== 'undefined') {
+    const candidates = navigator.languages?.length ? navigator.languages : [navigator.language];
+    for (const candidate of candidates) {
+      if (!candidate) continue;
+      const base = candidate.toLowerCase().split('-')[0] as Language;
+      if (VALID_LANGUAGES.includes(base)) {
+        return base;
+      }
+    }
+  }
+
+  return 'en';
+}
+
+export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const [language, setLanguage] = useState<Language>(() => detectInitialLanguage());
 
   useEffect(() => {
-    document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
-    document.documentElement.lang = language;
+    applyClientSeo(language);
     try {
       localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
     } catch {
       // Ignore storage errors
+    }
+    try {
+      const url = new URL(window.location.href);
+      if (language === 'en') {
+        url.searchParams.delete('lang');
+      } else {
+        url.searchParams.set('lang', language);
+      }
+      const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+      const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      if (nextUrl !== currentUrl) {
+        window.history.replaceState(null, '', nextUrl);
+      }
+    } catch {
+      // Ignore history API errors
     }
   }, [language]);
 

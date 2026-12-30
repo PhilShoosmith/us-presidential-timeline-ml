@@ -123,16 +123,16 @@ const Feedback: React.FC<FeedbackProps> = ({ lastGuess, onNext, president, onLea
   };
 
   return (
-    <div className="w-full mx-auto p-3.5 sm:p-6 bg-slate-800/80 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-2xl border border-slate-700 text-center animate-fade-in-up">
+    <div className="w-full mx-auto p-3.5 sm:p-5 bg-slate-800/85 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-2xl border border-slate-700 text-center animate-fade-in-up">
       {renderFeedbackContent()}
 
-      <div className="mt-2.5 sm:mt-4 p-2.5 sm:p-3 bg-slate-900/50 border border-slate-700 rounded-lg text-left">
+      <div className="mt-2.5 sm:mt-3.5 p-2.5 sm:p-3 bg-slate-900/50 border border-slate-700 rounded-lg text-start">
         <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
           <span className="font-bold text-amber-400">{t('feedback.didYouKnow')}</span> {getPresidentTranslation(president.id, 'context', president.context)}
         </p>
       </div>
 
-      <div className="mt-3 sm:mt-6 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4 flex-wrap">
+      <div className="mt-3 sm:mt-4 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3 flex-wrap">
         <button
           onClick={onStop}
           className="w-full sm:w-auto px-4 sm:px-6 py-1.5 sm:py-2 bg-red-700 text-white font-semibold rounded-lg hover:bg-red-800 transform hover:scale-105 transition-all duration-300 ease-in-out shadow-lg focus:outline-none focus:ring-4 focus:ring-red-500/50 flex items-center justify-center gap-1.5 sm:gap-2 text-xs sm:text-base"

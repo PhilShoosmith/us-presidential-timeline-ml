@@ -13,6 +13,7 @@ interface PresidentCardProps {
   onSealUpload?: (presidentId: number, newImageUrl: string) => void;
   stagedSealUrl?: string;
   compact?: boolean;
+  successorLayout?: boolean;
 }
 
 const getPartyStyles = (party: string): { badge: string; cardHover: string; } => {
@@ -23,7 +24,7 @@ const getPartyStyles = (party: string): { badge: string; cardHover: string; } =>
   return { badge: 'bg-slate-700 text-slate-300', cardHover: 'hover:border-slate-600' };
 };
 
-const PresidentCard: React.FC<PresidentCardProps> = ({ president, showTerm, isAdmin, onPortraitUpload, stagedPortraitUrl, onSealUpload, stagedSealUrl, compact = false }) => {
+const PresidentCard: React.FC<PresidentCardProps> = ({ president, showTerm, isAdmin, onPortraitUpload, stagedPortraitUrl, onSealUpload, stagedSealUrl, compact = false, successorLayout = false }) => {
   const { t, getPresidentTranslation } = useLanguage();
   const portraitFileInputRef = useRef<HTMLInputElement>(null);
 
@@ -74,6 +75,85 @@ const PresidentCard: React.FC<PresidentCardProps> = ({ president, showTerm, isAd
     const currentYear = new Date().getFullYear();
     const duration = currentYear - termStart;
     durationDisplay = t('card.yearsAndCounting', { duration, s: duration === 1 ? '' : 's' });
+  }
+
+  if (successorLayout) {
+    return (
+      <div className={`bg-slate-800/95 rounded-2xl shadow-2xl border border-slate-700 flex flex-col items-center w-full max-w-xs sm:max-w-sm md:max-w-md p-2.5 sm:p-3.5 transition-colors duration-300 ${styles.cardHover}`}>
+        <div className="bg-gradient-to-br from-gray-700 via-gray-800 to-black rounded-xl shadow-lg w-full p-1.5 sm:p-2 mb-2 sm:mb-2.5">
+          <div className="relative w-full h-44 sm:h-52 md:h-60 rounded-lg overflow-hidden bg-slate-900 flex items-center justify-center group shadow-inner">
+            {displayImageUrl ? (
+              <img
+                src={displayImageUrl}
+                alt={`Portrait of ${name}`}
+                className="w-full h-full object-contain object-top transition-transform duration-300 group-hover:scale-[1.03]"
+                key={displayImageUrl}
+              />
+            ) : (
+              <span className="text-slate-400 text-sm">{t('card.portraitNotAvailable')}</span>
+            )}
+            {stagedPortraitUrl && (
+              <div className="absolute top-1.5 end-1.5 bg-yellow-400 text-yellow-900 font-bold px-2 py-0.5 rounded-full shadow-lg pointer-events-none text-xs">
+                {t('card.pending')}
+              </div>
+            )}
+            {isAdmin && (
+              <>
+                <div
+                  className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center cursor-pointer"
+                  onClick={(e) => { e.stopPropagation(); handleUploadClick(); }}
+                  role="button"
+                  aria-label="Change president portrait"
+                >
+                  <div className="text-center text-white p-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+                    <p className="font-semibold text-sm mt-1.5">{t('card.changePortrait')}</p>
+                  </div>
+                </div>
+                <input
+                  type="file"
+                  ref={portraitFileInputRef}
+                  onChange={handleFileChange}
+                  className="hidden"
+                  accept="image/*"
+                />
+              </>
+            )}
+          </div>
+        </div>
+
+        <div className="w-full flex items-center justify-between gap-2.5 sm:gap-3 px-0.5">
+          <div className="min-w-0 flex-1 text-start">
+            <h2 className="font-bold text-white text-lg sm:text-2xl leading-tight truncate">
+              {name}
+            </h2>
+            <p className="text-slate-400 text-xs sm:text-sm mt-0.5 leading-snug truncate">
+              {title}
+            </p>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
+              <div className={`font-semibold rounded-full inline-flex items-center text-[11px] sm:text-xs px-2 sm:px-2.5 py-0.5 gap-1.5 ${styles.badge}`}>
+                <PartyIcon party={party} className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                <span>{party}</span>
+              </div>
+              {showTerm && (
+                <p className="text-amber-300/80 font-mono text-[11px] sm:text-xs">
+                  {termStart} – {termEndDisplay} {durationDisplay}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="shrink-0">
+            <PresidentialSeal
+              className="w-9 h-9 sm:w-12 sm:h-12"
+              isAdmin={isAdmin}
+              imageUrl={stagedSealUrl || president.sealUrl}
+              onImageUpload={handleSealUpload}
+            />
+          </div>
+        </div>
+      </div>
+    );
   }
   
   return (

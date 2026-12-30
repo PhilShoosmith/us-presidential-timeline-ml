@@ -132,7 +132,7 @@ const NextPresidentGuesser: React.FC<NextPresidentGuesserProps> = ({ presidents,
     <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row items-center gap-3 w-full">
       <div className="relative w-full flex-grow" ref={dropdownRef}>
         <div className={`relative bg-slate-700/50 border rounded-lg flex items-center transition-all duration-300 ${disabled ? 'opacity-50' : ''} ${feedbackClass}`}>
-          <Search className="w-4 h-4 text-slate-400 ml-3 flex-shrink-0" />
+          <Search className="w-4 h-4 text-slate-400 ms-3 flex-shrink-0" />
           <input
             type="text"
             value={searchQuery}
@@ -145,15 +145,15 @@ const NextPresidentGuesser: React.FC<NextPresidentGuesserProps> = ({ presidents,
             onKeyDown={handleKeyDown}
             disabled={disabled}
             placeholder={t('fact.selectPresident')}
-            className="w-full bg-transparent px-3 py-2 text-white focus:outline-none disabled:cursor-not-allowed text-sm"
-            aria-label="Search and select the next president"
+            className="w-full bg-transparent px-3 py-2.5 text-white focus:outline-none disabled:cursor-not-allowed text-sm sm:text-base"
+            aria-label={t('fact.selectPresident')}
             autoComplete="off"
           />
           {searchQuery && !disabled && (
             <button
               type="button"
               onClick={handleClear}
-              className="p-1 text-slate-400 hover:text-white rounded-full transition-colors mr-1"
+              className="p-1 text-slate-400 hover:text-white rounded-full transition-colors me-1"
               aria-label="Clear search"
             >
               <X className="w-4 h-4" />
@@ -173,7 +173,7 @@ const NextPresidentGuesser: React.FC<NextPresidentGuesserProps> = ({ presidents,
         {isOpen && !disabled && (
           <ul
             ref={listRef}
-            className="absolute z-30 w-full mt-1 bg-slate-800 border border-slate-600 rounded-lg shadow-2xl max-h-60 overflow-y-auto custom-scrollbar divide-y divide-slate-700/50"
+            className="absolute z-30 w-full mt-1.5 bg-slate-800 border border-slate-600 rounded-lg shadow-2xl max-h-64 overflow-y-auto custom-scrollbar divide-y divide-slate-700/50"
           >
             {filteredPresidents.length > 0 ? (
               filteredPresidents.map((president, idx) => {
@@ -185,13 +185,13 @@ const NextPresidentGuesser: React.FC<NextPresidentGuesserProps> = ({ presidents,
                     key={president.id}
                     onClick={() => handleSelect(president.id, president.name)}
                     onMouseEnter={() => setActiveIndex(idx)}
-                    className={`px-4 py-2.5 cursor-pointer text-sm transition-colors flex items-center justify-between
+                    className={`px-4 py-2.5 cursor-pointer text-sm sm:text-base transition-colors flex items-center justify-between
                       ${isSelected ? 'bg-purple-900/40 text-purple-200 font-semibold' : ''}
                       ${isItemActive && !isSelected ? 'bg-slate-700 text-white' : ''}
                       ${!isSelected && !isItemActive ? 'text-slate-200 hover:bg-slate-700' : ''}`}
                   >
                     <span>{president.name}</span>
-                    <span className="text-xs font-mono text-slate-400">
+                    <span className="text-xs font-mono text-slate-400 tabular-nums">
                       #{president.id}
                     </span>
                   </li>
@@ -208,7 +208,7 @@ const NextPresidentGuesser: React.FC<NextPresidentGuesserProps> = ({ presidents,
       <button
         type="submit"
         disabled={disabled || (!selectedId && filteredPresidents.length !== 1)}
-        className="w-full sm:w-auto px-6 py-2 bg-purple-600 text-white font-bold rounded-lg hover:bg-purple-700 transform hover:scale-105 transition-all duration-300 ease-in-out shadow-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:scale-100 focus:outline-none focus:ring-4 focus:ring-purple-500/50 whitespace-nowrap"
+        className="w-full sm:w-auto px-6 py-2.5 bg-purple-600 text-white font-bold rounded-lg hover:bg-purple-700 transform hover:scale-105 transition-all duration-300 ease-in-out shadow-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:scale-100 focus:outline-none focus:ring-4 focus:ring-purple-500/50 whitespace-nowrap text-sm sm:text-base"
       >
         {t('game.submit')}
       </button>

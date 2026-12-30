@@ -5,13 +5,42 @@
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-    <title>US Presidents Timeline: A Yankee Guessing Game</title>
-    <meta name="description" content="Test your knowledge of US Presidents across historical eras, timelines, facts, and succession in 7 languages." />
     <meta name="theme-color" content="#1e293b" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="US Timeline" />
+    <!-- SEO:START -->
+    <title>US Presidents Timeline – Interactive History Quiz</title>
+    <meta name="description" content="Test your knowledge of all US Presidents by era, inauguration year, facts, and succession. Play free in 7 languages with offline PWA support." />
+    <meta name="keywords" content="US Presidents quiz, American history game, presidential timeline, guess the president, US presidents in order, history trivia, interactive timeline, educational game" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="author" content="US Presidents Timeline" />
+    <meta name="apple-mobile-web-app-title" content="US Presidents Timeline" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="US Presidents Timeline" />
+    <meta property="og:title" content="US Presidents Timeline – Interactive History Quiz" />
+    <meta property="og:description" content="Test your knowledge of all US Presidents by era, inauguration year, facts, and succession. Play free in 7 languages with offline PWA support." />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="fr_FR" />
+    <meta property="og:locale:alternate" content="ja_JP" />
+    <meta property="og:locale:alternate" content="ar_SA" />
+    <meta property="og:locale:alternate" content="hi_IN" />
+    <meta property="og:locale:alternate" content="es_ES" />
+    <meta property="og:locale:alternate" content="zh_CN" />
+    <meta property="og:image" content="/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="US Presidents Timeline golden monument emblem set on a glowing navy historical timeline arc" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="US Presidents Timeline – Interactive History Quiz" />
+    <meta name="twitter:description" content="Test your knowledge of all US Presidents by era, inauguration year, facts, and succession. Play free in 7 languages with offline PWA support." />
+    <meta name="twitter:image" content="/og-image.jpg" />
+    <meta name="twitter:image:alt" content="US Presidents Timeline golden monument emblem set on a glowing navy historical timeline arc" />
+    <script id="seo-json-ld" type="application/ld+json">
+      {"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"US Presidents Timeline","alternateName":"US Presidents Timeline: A Yankee Guessing Game","applicationCategory":"EducationalApplication","applicationSubCategory":"History Trivia Game","operatingSystem":"All","inLanguage":["en","fr","ja","ar","hi","es","zh-Hans"],"isAccessibleForFree":true,"description":"Test your knowledge of all US Presidents by era, inauguration year, facts, and succession. Play free in 7 languages with offline PWA support.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}]}
+    </script>
+    <!-- SEO:END -->
     <script>
       (function() {
         // Global fallback error boundary if the app fails to mount
@@ -76,6 +105,21 @@
         </div>
       </div>
     </div>
+    <noscript>
+      <div style="max-width:640px;margin:2rem auto;padding:1.5rem;color:#f8fafc;background:#1e293b;border-radius:12px;font-family:system-ui,-apple-system,sans-serif;text-align:center;">
+        <h1>US Presidents Timeline</h1>
+        <p><!-- NOSCRIPT:START -->Play US Presidents Timeline free in your browser: master every American president across historical eras, inauguration timelines, trivia facts, and succession in 7 languages.<!-- NOSCRIPT:END --></p>
+        <nav aria-label="Languages" style="display:flex;flex-wrap:wrap;gap:0.75rem;justify-content:center;margin-top:1rem;">
+          <a href="/" hreflang="en" style="color:#93c5fd;">English</a>
+          <a href="/?lang=fr" hreflang="fr" style="color:#93c5fd;">Français</a>
+          <a href="/?lang=ja" hreflang="ja" style="color:#93c5fd;">日本語</a>
+          <a href="/?lang=ar" hreflang="ar" style="color:#93c5fd;">العربية</a>
+          <a href="/?lang=hi" hreflang="hi" style="color:#93c5fd;">हिन्दी</a>
+          <a href="/?lang=es" hreflang="es" style="color:#93c5fd;">Español</a>
+          <a href="/?lang=zh" hreflang="zh-Hans" style="color:#93c5fd;">中文</a>
+        </nav>
+      </div>
+    </noscript>
     <script type="module" src="/index.tsx"></script>
   </body>
 </html>
